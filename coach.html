@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach de ejercicios — prototipo</title>
+<style>
+  :root { --bg:#0f1720; --panel:#17212c; --line:#263443; --text:#e6edf3; --muted:#8b9bab; --accent:#3fb6a8; --warn:#e0a040; --bad:#c0504d; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; font:15px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:10px 16px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0 8px 0 0; }
+  header a { color:var(--accent); }
+  select, button, input, label.file { font:inherit; font-size:16px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+  button, label.file { cursor:pointer; min-height:44px; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#06201d; font-weight:700; }
+  button.stop { background:var(--bad); border-color:var(--bad); color:#fff; font-weight:700; }
+  input[type=file] { display:none; }
+  .setup { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; padding:12px 16px; }
+  .setup label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  .stage { position:relative; background:#000; aspect-ratio:3/4; max-height:72vh; margin:0 auto; width:100%; max-width:calc(72vh * 3 / 4); overflow:hidden; }
+  @media (min-aspect-ratio: 1/1) { .stage { aspect-ratio:4/3; max-width:calc(72vh * 4 / 3); } }
+  .stage video, .stage canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .mirror { transform:scaleX(-1); }
+  .hud { position:absolute; inset:0; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; padding:14px; }
+  .count { align-self:flex-end; background:rgba(15,23,32,.78); border-radius:14px; padding:6px 16px; text-align:center; }
+  .count b { display:block; font-size:64px; line-height:1; font-variant-numeric:tabular-nums; }
+  .count span { font-size:14px; color:var(--muted); }
+  .cue { align-self:stretch; text-align:center; font-size:clamp(24px, 6vw, 40px); font-weight:800; padding:12px; border-radius:14px; background:rgba(15,23,32,.82); min-height:1.6em; }
+  .cue.ok { color:#7fe0d4; } .cue.bad { color:var(--warn); } .cue.info { color:var(--text); }
+  .cue:empty { visibility:hidden; }
+  .big-center { position:absolute; inset:0; display:grid; place-items:center; font-size:120px; font-weight:800; text-shadow:0 4px 30px #000; pointer-events:none; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding:12px 16px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; margin:0 16px 12px; }
+  .panel h2 { font-size:14px; margin:0 0 8px; color:var(--muted); font-weight:600; }
+  .hint { color:var(--muted); font-size:13px; }
+  .warnbox { border-left:4px solid var(--warn); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:5px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .ok-t { color:var(--accent); } .bad-t { color:var(--warn); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+<script src="fichas.js"></script>
+</head>
+<body>
+<header>
+  <h1>Coach de ejercicios</h1>
+  <a href="index.html">Goniómetro</a>
+  <a href="pacientes.html" id="fichasLink">Fichas</a>
+  <span id="status" class="hint" style="margin-left:auto">Cargando modelo…</span>
+</header>
+
+<div class="setup">
+  <label>Paciente<select id="pac"></select></label>
+  <label>Ejercicio<select id="ej"></select></label>
+  <label id="ladoBox">Lado que se ejercita<select id="lado"><option value="r">Derecho</option><option value="l">Izquierdo</option></select></label>
+  <label>Repeticiones buenas objetivo<input id="obj" type="number" min="1" max="50" value="10" inputmode="numeric"></label>
+  <label>Cámara<select id="camSel"><option value="user">Frontal (te ves)</option><option value="environment">Trasera</option></select></label>
+</div>
+
+<div class="stage" id="stage">
+  <video id="video" playsinline muted></video>
+  <canvas id="canvas"></canvas>
+  <div class="hud">
+    <div class="count" id="countBox" hidden><b id="count">0</b><span id="countSub">de 10 bien hechas</span></div>
+    <div class="cue info" id="cue"></div>
+  </div>
+  <div class="big-center" id="big"></div>
+</div>
+
+<div class="controls">
+  <button id="camBtn" class="primary">Abrir cámara</button>
+  <label class="file">Probar con un vídeo…<input id="file" type="file" accept="video/*"></label>
+  <button id="refBtn" disabled>Grabar referencia (fisio)</button>
+  <button id="goBtn" class="primary" disabled>Empezar ejercicio</button>
+  <button id="stopBtn" class="stop" hidden>Terminar</button>
+  <button id="voiceBtn">Probar voz</button>
+</div>
+
+<div class="panel" id="refPanel"></div>
+<div class="panel warnbox" id="expPanel" hidden></div>
+<div class="panel" id="sumPanel" hidden></div>
+
+<div class="panel">
+  <h2>Cómo se usa</h2>
+  <ol class="hint" style="margin:0;padding-left:18px">
+    <li><b>En consulta, el fisio graba la referencia:</b> el paciente hace 3 repeticiones bien hechas, el fisio pulsa «Terminar» y la guarda. Queda guardada para ese paciente, ejercicio y lado.</li>
+    <li><b>En casa, el paciente pulsa «Empezar ejercicio»</b>, se aleja hasta verse entero y espera la cuenta atrás.</li>
+    <li>La app cuenta solo las repeticiones bien hechas y corrige por voz las demás. La voz sale por los cascos Bluetooth si están conectados; si no, por el altavoz. Sube el volumen y quita el modo silencio si no se oye.</li>
+  </ol>
+  <p class="hint">Prototipo de investigación, no es un producto sanitario. El coach compara cada repetición con la referencia: recorrido, compensaciones, ritmo y forma. Resultados con el dataset REHAB24-6 en <code>validacion/evaluar-coach.mjs</code>.</p>
+</div>
+
+<script type="module">
+import { PoseLandmarker, FilesetResolver, DrawingUtils }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+import * as M from "./motor.js";
+import * as C from "./coach-core.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+const status = (t) => $("status").textContent = t;
+const LADO_FICHA = { l: "izq", r: "der" };
+const LADO_TXT = { l: "izquierdo", r: "derecho" };
+let camOn = false, usingCam = false, running = false;
+let mode = null, sesion = null, reps = [], nearHist = [], wakeLock = null, cuentaAtras = 0, avisoColoc = 0, cueColoc = false;
+
+// ---------- Selección de paciente y ejercicio ----------
+for (const [k, e] of Object.entries(C.EJERCICIOS))
+  $("ej").insertAdjacentHTML("beforeend", `<option value="${k}">${esc(e.nombre)} (${e.colocacion})${e.experimental ? " · experimental" : ""}</option>`);
+function renderPacientes() {
+  const ps = Fichas.load().pacientes, want = new URLSearchParams(location.hash.slice(1)).get("p") || $("pac").value;
+  $("pac").innerHTML = `<option value="">Sin paciente (prueba)</option>` + ps.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join("");
+  if ([...$("pac").options].some(o => o.value === want)) $("pac").value = want;
+  $("fichasLink").href = "pacientes.html" + ($("pac").value ? "#p=" + encodeURIComponent($("pac").value) : "");
+}
+const ex = () => C.EJERCICIOS[$("ej").value];
+// De frente el lado lo elige el fisio; de perfil es el que mira a la cámara, fijado al empezar.
+let ladoFijo = null;
+const ladoActual = () => ex().vista === "front" ? $("lado").value : ladoFijo;
+function refGuardada(lado) { return lado ? Fichas.referencia($("pac").value, $("ej").value, lado) : null; }
+function refDisponible() {
+  if (ex().vista === "front") return refGuardada($("lado").value);
+  return refGuardada("l") || refGuardada("r");
+}
+function renderSetup() {
+  $("ladoBox").hidden = ex().vista !== "front";
+  const e = ex();
+  $("expPanel").hidden = !e.experimental;
+  $("expPanel").innerHTML = e.experimental ? `<b>Ejercicio experimental.</b> ${esc(e.experimental)}` : "";
+  const refs = ["l", "r"].map(l => [l, refGuardada(l)]).filter(([, r]) => r);
+  $("refPanel").innerHTML = `<h2>Referencia de ${esc(e.nombre.toLowerCase())}</h2>` + (refs.length
+    ? refs.map(([l, r]) => `<div>Lado ${LADO_TXT[l]}: ${r.ref.n} repeticiones · ${esc(e.ficha.toLowerCase())} ${r.ref.pico.toFixed(0)}°
+        ${e.secundarios.map(s => r.ref.sec[s.k] ? ` · ${esc(M.ANGULOS[s.k].nombre.toLowerCase())} hasta ${r.ref.sec[s.k].media.toFixed(0)}°` : "").join("")}
+        · ${r.ref.dur.toFixed(1)} s por repetición <span class="hint">(grabada el ${new Date(r.creado).toLocaleDateString("es-ES")})</span></div>`).join("")
+    : `<p class="hint" style="margin:0">Todavía no hay referencia para este paciente y ejercicio. El fisio tiene que grabarla primero.</p>`);
+  $("goBtn").disabled = !camOn || !refDisponible() || mode !== null;
+  $("refBtn").disabled = !camOn || mode !== null;
+  $("countSub").textContent = `de ${+$("obj").value || 10} bien hechas`;
+}
+$("pac").onchange = () => { renderPacientes(); renderSetup(); };
+$("ej").onchange = $("lado").onchange = $("obj").oninput = renderSetup;
+addEventListener("focus", () => { renderPacientes(); renderSetup(); });
+
+// ---------- Voz ----------
+let voz = null;
+function elegirVoz() {
+  const vs = speechSynthesis.getVoices();
+  voz = vs.find(v => v.lang === "es-ES" && /m[oó]nica|paulina|helena|elvira|google/i.test(v.name)) || vs.find(v => v.lang === "es-ES") || vs.find(v => v.lang.startsWith("es")) || null;
+}
+if ("speechSynthesis" in window) { elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; }
+let ultimaVoz = 0;
+function hablar(t, { corta = true } = {}) {
+  if (!("speechSynthesis" in window)) return;
+  if (corta) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = "es-ES"; if (voz) u.voice = voz; u.rate = 1.05;
+  speechSynthesis.speak(u); ultimaVoz = performance.now();
+}
+$("voiceBtn").onclick = () => hablar("Hola. Así te corregiré durante el ejercicio.");
+
+// ---------- Pantalla del ejercicio ----------
+function cue(t, kind = "info") { const c = $("cue"); c.textContent = t; c.className = "cue " + kind; }
+let cueTimer = 0;
+function cueBreve(t, kind) { cue(t, kind); clearTimeout(cueTimer); cueTimer = setTimeout(() => mode && cue(""), 2500); }
+
+// ---------- Modelo de pose ----------
+const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+const opciones = (delegate) => ({
+  baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task", delegate },
+  runningMode: "VIDEO", numPoses: 1,
+});
+let landmarker;
+try { landmarker = await PoseLandmarker.createFromOptions(vision, opciones("GPU")); }
+catch { landmarker = await PoseLandmarker.createFromOptions(vision, opciones("CPU")); }
+const draw = new DrawingUtils(ctx);
+status("Modelo listo.");
+
+// ---------- Cámara o vídeo ----------
+async function abrirCamara() {
+  try {
+    if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: $("camSel").value, width: 1280, height: 720 }, audio: false });
+    video.srcObject = stream; video.removeAttribute("src"); video.loop = false;
+    usingCam = true; await video.play(); arrancar();
+  } catch (e) { status("No se pudo abrir la cámara: " + e.message); }
+}
+$("camBtn").onclick = abrirCamara;
+$("camSel").onchange = () => camOn && usingCam && abrirCamara();
+$("file").onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  if (video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+  video.src = URL.createObjectURL(f); video.loop = true; usingCam = false;
+  await video.play(); arrancar();
+};
+function arrancar() {
+  camOn = true; $("camBtn").textContent = usingCam ? "Cámara abierta" : "Abrir cámara";
+  const espejo = usingCam && $("camSel").value === "user";
+  video.classList.toggle("mirror", espejo); canvas.classList.toggle("mirror", espejo);
+  status(usingCam ? "Cámara activa." : "Analizando vídeo.");
+  renderSetup();
+  if (!running) { running = true; requestAnimationFrame(bucle); }
+}
+
+// ---------- Modos: grabar referencia o ejercicio ----------
+async function empezar(m) {
+  const e = ex();
+  mode = m; reps = []; ladoFijo = null; nearHist = [];
+  $("sumPanel").hidden = true;
+  $("stopBtn").hidden = false; renderSetup();
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+  $("countBox").hidden = false; $("count").textContent = "0";
+  $("countSub").textContent = m === "ref" ? "repeticiones de referencia" : `de ${+$("obj").value || 10} bien hechas`;
+  // Cuenta atrás para que el paciente se aleje y se coloque.
+  hablar(m === "ref" ? `Referencia. Colócate ${e.colocacion} y haz tres repeticiones bien hechas.` : `Colócate ${e.colocacion}, entero en la imagen.`);
+  cuentaAtras = performance.now() + 5000;
+}
+$("refBtn").onclick = () => empezar("ref");
+$("goBtn").onclick = () => empezar("go");
+$("stopBtn").onclick = () => terminar();
+
+function crearSesion() {
+  const e = ex();
+  let ref = null;
+  if (mode === "go") {
+    const r = refGuardada(ladoActual());
+    if (!r) {
+      const otro = ladoActual() === "l" ? "r" : "l";
+      hablar(`La referencia es del lado ${LADO_TXT[otro]}. Gírate para que ese lado mire a la cámara.`);
+      cue(`Gírate: la referencia es del lado ${LADO_TXT[otro]}`, "bad");
+      ladoFijo = null; nearHist = []; cuentaAtras = performance.now() + 4000;
+      return;
+    }
+    ref = r.ref;
+  }
+  sesion = new C.Sesion(e, ref, {
+    rep: (x) => {
+      reps.push(x);
+      if (mode === "ref") {
+        $("count").textContent = reps.length; hablar(String(reps.length));
+        cueBreve(`${e.ficha} ${x.rasgos.pico.toFixed(0)}°`, "info");
+        return;
+      }
+      const buenas = reps.filter(r => r.ok).length;
+      $("count").textContent = buenas;
+      if (x.ok) { hablar(String(buenas)); cueBreve("¡Bien!", "ok"); }
+      else {
+        // Lo que ya se dijo a mitad de repetición no se repite: se dice la primera corrección pendiente.
+        const dichos = e.secundarios.filter(s => x.avisado.includes(s.k)).map(s => s.msg);
+        const pendiente = x.fallos.find(f => !dichos.includes(f.msg));
+        if (pendiente) hablar(pendiente.msg);
+        cueBreve((pendiente ?? x.fallos[0]).msg, "bad");
+      }
+      if (buenas >= (+$("obj").value || 10)) { hablar("¡Serie completada! Muy bien.", { corta: false }); terminar(); }
+    },
+    aviso: (msg) => { hablar(msg); cueBreve(msg, "bad"); },
+  });
+  hablar("¡Vamos!", { corta: false });
+  cue("");
+}
+
+function terminar() {
+  const m = mode, e = ex();
+  mode = null; sesion = null; cuentaAtras = 0; $("big").textContent = "";
+  $("stopBtn").hidden = true; cue("");
+  try { wakeLock?.release(); } catch {} wakeLock = null;
+  renderSetup();
+  const lado = ladoActual();
+  if (m === "ref") return resumenReferencia(e, lado);
+  if (m === "go") return resumenSesion(e, lado);
+}
+
+function resumenReferencia(e, lado) {
+  const ref = lado ? C.crearReferencia(reps.map(r => r.rasgos), e) : null;
+  const p = $("sumPanel"); p.hidden = false;
+  if (!ref) { p.innerHTML = `<h2>Referencia</h2><p>Hacen falta al menos 2 repeticiones; se han detectado ${reps.length}. Repítelo.</p>`; return; }
+  p.innerHTML = `<h2>Referencia grabada: lado ${LADO_TXT[lado] ?? "?"}</h2>
+    <table><thead><tr><th>#</th><th style="text-align:right">${esc(e.ficha)}</th>${e.secundarios.map(s => `<th style="text-align:right">${esc(M.ANGULOS[s.k].nombre)}</th>`).join("")}<th style="text-align:right">Duración</th></tr></thead>
+    <tbody>${reps.map((r, i) => `<tr><td>${i + 1}</td><td class="n">${r.rasgos.pico.toFixed(0)}°</td>${e.secundarios.map(s => `<td class="n">${r.rasgos.sec[s.k]?.toFixed(0) ?? "–"}°</td>`).join("")}<td class="n">${r.rasgos.dur.toFixed(1)} s</td></tr>`).join("")}</tbody></table>
+    <p class="hint">Si alguna repetición no salió bien, repite la grabación. ${$("pac").value ? "" : "Sin paciente elegido se guarda como prueba."}</p>
+    <div class="row"><button id="saveRef" class="primary">Guardar como referencia</button><button id="discardRef">Descartar</button></div>`;
+  $("saveRef").onclick = () => {
+    Fichas.guardarReferencia($("pac").value, $("ej").value, lado, ref);
+    p.innerHTML = `<h2>Referencia guardada</h2><p class="hint">Ya se puede pulsar «Empezar ejercicio».</p>`;
+    renderSetup();
+  };
+  $("discardRef").onclick = () => { p.hidden = true; };
+}
+
+function resumenSesion(e, lado) {
+  const p = $("sumPanel"); p.hidden = false;
+  if (!reps.length) { p.innerHTML = `<h2>Sesión</h2><p class="hint">No se ha detectado ninguna repetición.</p>`; return; }
+  const buenas = reps.filter(r => r.ok).length;
+  const cuenta = {};
+  for (const r of reps) for (const f of r.fallos) cuenta[f.msg] = (cuenta[f.msg] || 0) + 1;
+  const frecuentes = Object.entries(cuenta).sort((a, b) => b[1] - a[1]);
+  const pico = Math.max(...reps.map(r => r.rasgos.pico));
+  p.innerHTML = `<h2>Sesión terminada</h2>
+    <p style="font-size:20px;margin:4px 0"><b>${buenas}</b> de ${reps.length} repeticiones bien hechas · ${esc(e.ficha.toLowerCase())} máxima ${pico.toFixed(0)}° <span class="hint">(${esc(e.error)})</span></p>
+    ${frecuentes.length ? `<p>Correcciones: ${frecuentes.map(([m, n]) => `${esc(m)} (${n})`).join(" · ")}</p>` : ""}
+    <table><thead><tr><th>#</th><th style="text-align:right">${esc(e.ficha)}</th><th style="text-align:right">Duración</th><th>Resultado</th></tr></thead>
+    <tbody>${reps.map((r, i) => `<tr><td>${i + 1}</td><td class="n">${r.rasgos.pico.toFixed(0)}°</td><td class="n">${r.rasgos.dur.toFixed(1)} s</td>
+      <td class="${r.ok ? "ok-t" : "bad-t"}">${r.ok ? "Bien" : esc(r.fallos.map(f => f.msg).join(" · "))}</td></tr>`).join("")}</tbody></table>
+    <div class="row" style="margin-top:8px">${$("pac").value ? `<button id="saveSes" class="primary">Guardar en la ficha</button>` : `<span class="hint">Elige un paciente para poder guardarla.</span>`}</div>`;
+  if ($("saveSes")) $("saveSes").onclick = () => {
+    const pid = $("pac").value;
+    Fichas.addSesion({ pacienteId: pid, ejercicio: $("ej").value, nombre: e.nombre, lado: LADO_FICHA[lado] || "", version: C.VERSION,
+      objetivo: +$("obj").value || 10, total: reps.length, buenas, correcciones: cuenta,
+      reps: reps.map(r => ({ pico: +r.rasgos.pico.toFixed(1), dur: +r.rasgos.dur.toFixed(2), ok: r.ok, fallos: r.fallos.map(f => f.tipo) })) });
+    Fichas.addMedida({ pacienteId: pid, mov: e.ficha, lado: LADO_FICHA[lado] || "", valor: Math.round(pico), metodo: "cámara (coach)",
+      error: e.error, nota: `${e.nombre}: ${buenas}/${reps.length} bien` });
+    $("saveSes").outerHTML = `<span class="ok-t">Guardada en la ficha.</span>`;
+  };
+}
+
+// ---------- Bucle ----------
+let lastVideoTime = -1, depth = 0, ratio = null;
+function bucle() {
+  requestAnimationFrame(bucle);
+  if (video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const W = video.videoWidth, H = video.videoHeight;
+  if (canvas.width !== W) { canvas.width = W; canvas.height = H; }
+  const now = performance.now();
+  const res = landmarker.detectForVideo(video, now);
+  ctx.clearRect(0, 0, W, H);
+  const lm = res.landmarks?.[0], wl = res.worldLandmarks?.[0];
+  const e = ex();
+
+  if (cuentaAtras) {
+    const s = Math.ceil((cuentaAtras - now) / 1000);
+    $("big").textContent = s > 0 && s <= 3 ? s : "";
+  }
+  if (!lm) { if (mode) { cue("No te veo: aléjate hasta verte entero", "bad"); cueColoc = true; } return; }
+  draw.drawConnectors(lm, PoseLandmarker.POSE_CONNECTIONS, { color: "#3fb6a8", lineWidth: 4 });
+  draw.drawLandmarks(lm, { color: "#e6edf3", radius: 3 });
+
+  const g = M.esqueleto(i => ({ x: lm[i].x * W, y: lm[i].y * H, v: lm[i].visibility ?? 1 }));
+  if (wl) depth += 0.2 * (M.difProfundidad(i => wl[i].z) - depth);
+  const near = depth < 0 ? "l" : "r";
+  const r = M.ratioAnchura(g);
+  ratio = ratio === null ? r : ratio + 0.15 * (r - ratio);
+  const col = M.colocado(e.vista, ratio);
+  if (!mode) return;
+
+  // Colocación: si no está bien, se avisa (por voz cada 6 s como mucho) y no se mide.
+  if (!col) {
+    const t = e.vista === "sag"
+      ? (ratio >= M.FRENTE_MIN ? "Gírate de lado hacia la cámara" : "Gira un poco más, de perfil")
+      : (ratio <= M.PERFIL_MAX ? "Ponte de frente a la cámara" : "Gira un poco, de frente a la cámara");
+    cue(t, "bad"); cueColoc = true;
+    if (now - avisoColoc > 6000) { hablar(t); avisoColoc = now; }
+  } else if (cueColoc) { cue(""); cueColoc = false; }
+
+  if (cuentaAtras) {
+    if (col) nearHist.push(near);
+    if (now < cuentaAtras) return;
+    if (!col) { cuentaAtras = now + 1500; return; }
+    // Fija el lado de perfil: el que más veces ha salido cercano durante la cuenta atrás.
+    if (e.vista === "sag") ladoFijo = nearHist.filter(x => x === "l").length > nearHist.length / 2 ? "l" : "r";
+    cuentaAtras = 0; $("big").textContent = "";
+    crearSesion();
+    return;
+  }
+  if (!sesion) return;
+  sesion.push(now / 1000, M.medir(g, e.vista, ladoActual()), col);
+}
+
+renderPacientes(); renderSetup();
+</script>
+</body>
+</html>

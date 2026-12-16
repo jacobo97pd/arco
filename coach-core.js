@@ -1,0 +1,214 @@
+// Núcleo del coach: separa repeticiones, construye la referencia del fisio y juzga cada repetición.
+// Sin DOM ni cámara: entra una serie de ángulos por fotograma y salen repeticiones y avisos.
+// La misma lógica corre en el navegador y en la evaluación con el dataset (validacion/evaluar-coach.mjs).
+
+export const VERSION = "coach-0.2";
+
+// Cada ejercicio: vista, ángulo principal (el que marca la repetición) y ángulos secundarios
+// (compensaciones). tol = margen mínimo en grados sobre lo que hizo el paciente en la referencia.
+export const EJERCICIOS = {
+  sentadilla: {
+    nombre: "Sentadilla", vista: "sag", principal: "rodilla", ampMin: 30, ficha: "Flexión rodilla", error: "±7°",
+    poco: "Baja un poco más", mucho: "No bajes tanto",
+    secundarios: [{ k: "tronco", tol: 10, msg: "Pecho más erguido" }],
+    colocacion: "de perfil",
+    estandar: { pico: 95, reposo: 5, dur: 3, sec: { tronco: 35 } },
+  },
+  zancada: {
+    nombre: "Zancada", vista: "sag", principal: "rodilla", ampMin: 40, ficha: "Flexión rodilla", error: "±8°",
+    experimental: "En la prueba con el dataset solo detectó un tercio de las zancadas mal hechas y contó repeticiones de más.",
+    poco: "Baja un poco más", mucho: "No bajes tanto",
+    secundarios: [{ k: "tronco", tol: 10, msg: "Tronco recto, no te inclines" }],
+    colocacion: "de perfil",
+    estandar: { pico: 90, reposo: 5, dur: 3, sec: { tronco: 12 } },
+  },
+  abdHombro: {
+    nombre: "Abducción de hombro", vista: "front", principal: "hombroAbd", ampMin: 40, ficha: "Abducción hombro", error: "±9°",
+    poco: "Sube más el brazo", mucho: "No subas tanto el brazo",
+    secundarios: [
+      { k: "inclTronco", tol: 6, msg: "No inclines el tronco" },
+      { k: "codo", tol: 15, msg: "Mantén el brazo estirado" },
+    ],
+    colocacion: "de frente",
+    estandar: { pico: 150, reposo: 10, dur: 4, sec: { inclTronco: 5, codo: 12 } },
+  },
+  abdCadera: {
+    nombre: "Abducción de cadera de pie", vista: "front", principal: "caderaAbd", ampMin: 12, ficha: "Abducción cadera", error: "±3°",
+    poco: "Sube un poco más la pierna", mucho: "No subas tanto la pierna",
+    secundarios: [
+      { k: "inclTronco", tol: 6, msg: "Mantén el tronco recto" },
+      { k: "rodillaF", tol: 12, msg: "Mantén la pierna estirada" },
+    ],
+    colocacion: "de frente",
+    estandar: { pico: 35, reposo: 5, dur: 3, sec: { inclTronco: 5, rodillaF: 8 } },
+  },
+};
+
+const NCURVA = 41;
+const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+
+// Remuestrea la curva del ángulo principal a NCURVA puntos en tiempo normalizado 0–1.
+function curva(fr, k) {
+  const pts = fr.filter(f => f.a[k] != null);
+  if (pts.length < 4) return null;
+  const t0 = pts[0].t, T = pts.at(-1).t - t0 || 1;
+  const out = [];
+  let j = 0;
+  for (let i = 0; i < NCURVA; i++) {
+    const t = t0 + T * i / (NCURVA - 1);
+    while (j < pts.length - 2 && pts[j + 1].t < t) j++;
+    const a = pts[j], b = pts[j + 1], u = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0;
+    out.push(a.a[k] + u * (b.a[k] - a.a[k]));
+  }
+  return out;
+}
+
+// Rasgos de una repetición. fr: [{t (s), a: {angulo: grados|null}}] desde que empieza hasta que acaba.
+export function rasgos(fr, ex) {
+  const k = ex.principal;
+  const vals = fr.map(f => f.a[k]).filter(v => v != null);
+  if (vals.length < 4) return null;
+  const sec = {};
+  for (const s of ex.secundarios) {
+    const v = fr.map(f => f.a[s.k]).filter(x => x != null);
+    sec[s.k] = v.length ? Math.max(...v) : null;
+  }
+  return {
+    pico: Math.max(...vals),
+    inicio: vals[0],
+    dur: fr.at(-1).t - fr[0].t,
+    sec,
+    curva: curva(fr, k),
+  };
+}
+
+// Referencia: media y variabilidad de las repeticiones buenas que grabó el fisio.
+export function crearReferencia(reps, ex) {
+  const ok = reps.filter(Boolean);
+  if (ok.length < 2) return null;
+  const sec = {};
+  for (const s of ex.secundarios) {
+    const v = ok.map(r => r.sec[s.k]).filter(x => x != null);
+    sec[s.k] = v.length ? { media: mean(v), sd: sd(v) } : null;
+  }
+  const cs = ok.map(r => r.curva).filter(Boolean);
+  return {
+    version: VERSION, n: ok.length,
+    pico: mean(ok.map(r => r.pico)), sdPico: sd(ok.map(r => r.pico)),
+    reposo: mean(ok.map(r => r.inicio)),
+    dur: mean(ok.map(r => r.dur)), sdDur: sd(ok.map(r => r.dur)),
+    sec,
+    curva: cs.length ? cs[0].map((_, i) => mean(cs.map(c => c[i]))) : null,
+  };
+}
+
+// Referencia estándar (objetivo genérico de un adulto sano) para usar el coach sin referencia del fisio.
+// Sin curva: la forma solo se juzga contra una referencia grabada.
+export function referenciaEstandar(ex) {
+  const e = ex.estandar;
+  if (!e) return null;
+  const sec = {};
+  for (const s of ex.secundarios) sec[s.k] = e.sec[s.k] != null ? { media: e.sec[s.k], sd: 3 } : null;
+  return { version: VERSION, n: 0, estandar: true, pico: e.pico, sdPico: 4, reposo: e.reposo, dur: e.dur, sdDur: 0.4, sec, curva: null };
+}
+
+// Juzga una repetición contra la referencia. Devuelve la lista de fallos, del más importante al menos.
+export function juzgar(r, ref, ex) {
+  if (!r || !ref) return [];
+  const amp = Math.max(ex.ampMin, ref.pico - ref.reposo);
+  const fallos = [];
+  // Recorrido
+  const tolPoco = Math.max(8, 0.12 * amp, 2 * ref.sdPico);
+  const tolMucho = Math.max(15, 0.2 * amp, 2 * ref.sdPico);
+  if (r.pico < ref.pico - tolPoco) fallos.push({ tipo: "recorrido corto", msg: ex.poco, exceso: (ref.pico - tolPoco - r.pico) / tolPoco });
+  else if (r.pico > ref.pico + tolMucho) fallos.push({ tipo: "recorrido excesivo", msg: ex.mucho, exceso: (r.pico - ref.pico - tolMucho) / tolMucho });
+  // Compensaciones
+  for (const s of ex.secundarios) {
+    const v = r.sec[s.k], R = ref.sec[s.k];
+    if (v == null || !R) continue;
+    const tol = Math.max(s.tol, 2 * R.sd);
+    if (v > R.media + tol) fallos.push({ tipo: "compensación: " + s.k, msg: s.msg, exceso: (v - R.media - tol) / tol });
+  }
+  // Ritmo
+  const lo = Math.max(0.3, ref.dur * 0.6 - 2 * ref.sdDur), hi = ref.dur * 1.8 + 2 * ref.sdDur;
+  if (r.dur < lo) fallos.push({ tipo: "demasiado rápido", msg: "Más despacio", exceso: (lo - r.dur) / lo });
+  else if (r.dur > hi) fallos.push({ tipo: "demasiado lento", msg: "Un poco más fluido", exceso: (r.dur - hi) / hi });
+  // Forma de la curva (normalizada en amplitud, para no castigar dos veces el recorrido)
+  if (r.curva && ref.curva) {
+    const ampR = Math.max(1, r.pico - Math.min(...r.curva)), ampRef = Math.max(1, ref.pico - Math.min(...ref.curva));
+    const nr = r.curva.map(x => (x - Math.min(...r.curva)) / ampR), nf = ref.curva.map(x => (x - Math.min(...ref.curva)) / ampRef);
+    const rmse = Math.sqrt(mean(nr.map((x, i) => (x - nf[i]) ** 2)));
+    if (rmse > 0.22) fallos.push({ tipo: "movimiento irregular", msg: "Hazlo controlado, a ritmo constante", exceso: (rmse - 0.22) / 0.22 });
+  }
+  return fallos.sort((a, b) => b.exceso - a.exceso);
+}
+
+// Suavizado exponencial igual que el goniómetro (alpha 0,35); un hueco de más de 0,5 s lo reinicia.
+// Si la persona no está bien colocada, ningún ángulo vale.
+export class Suavizador {
+  constructor() { this.s = {}; }
+  push(t, angulos, colocado) {
+    const a = {};
+    for (const [k, v] of Object.entries(angulos)) {
+      const s = this.s[k];
+      if (v == null || !colocado) { a[k] = null; if (s && t - s.t > 0.5) delete this.s[k]; continue; }
+      a[k] = s ? s.v + 0.35 * (v - s.v) : v;
+      this.s[k] = { v: a[k], t };
+    }
+    return a;
+  }
+}
+
+// Sesión en vivo: recibe fotogramas y avisa de repeticiones y correcciones.
+//   on.rep({n, rasgos, fallos, ok})   al terminar cada repetición
+//   on.aviso(texto)                    corrección inmediata a mitad de repetición
+export class Sesion {
+  constructor(ex, ref, on = {}) {
+    this.ex = ex; this.ref = ref; this.on = on;
+    this.suave = new Suavizador(); this.buf = []; this.reposo = null; this.enRep = false; this.n = 0; this.avisado = new Set();
+  }
+  push(t, angulos, colocado) {
+    const a = this.suave.push(t, angulos, colocado);
+    const f = { t, a };
+    this.buf.push(f);
+    while (this.buf.length && t - this.buf[0].t > 20) this.buf.shift();
+    const v = a[this.ex.principal];
+    if (v == null) return;
+
+    // Umbrales fijos por ejercicio, iguales al grabar la referencia y al practicar: así las repeticiones se
+    // recortan igual en los dos casos, y una repetición corta también cuenta (y se corrige).
+    const amp = this.ex.ampMin;
+    if (this.reposo === null) this.reposo = v;
+    const sube = this.reposo + 0.5 * amp, baja = this.reposo + 0.3 * amp;
+
+    if (!this.enRep) {
+      // El reposo se adapta despacio mientras no hay repetición, y baja enseguida si el ángulo baja.
+      this.reposo = v < this.reposo ? v : this.reposo + 0.03 * (v - this.reposo);
+      if (v >= sube) {
+        this.enRep = true; this.avisado.clear();
+        // El inicio real es el último instante cerca del reposo.
+        const umbral = this.reposo + 0.1 * amp;
+        let i = this.buf.length - 1;
+        while (i > 0 && (this.buf[i - 1].a[this.ex.principal] ?? Infinity) > umbral && t - this.buf[i - 1].t < 6) i--;
+        this.t0 = this.buf[i].t;
+      }
+    } else {
+      // Corrección inmediata si una compensación se pasa durante la repetición.
+      if (this.ref && this.on.aviso) for (const s of this.ex.secundarios) {
+        const x = a[s.k], R = this.ref.sec[s.k];
+        if (x == null || !R || this.avisado.has(s.k)) continue;
+        if (x > R.media + Math.max(s.tol, 2 * R.sd) + 3) { this.avisado.add(s.k); this.on.aviso(s.msg); }
+      }
+      if (v <= baja) {
+        this.enRep = false;
+        const fr = this.buf.filter(x => x.t >= this.t0);
+        const r = rasgos(fr, this.ex);
+        if (!r) return;
+        this.n++;
+        const fallos = juzgar(r, this.ref, this.ex);
+        this.on.rep?.({ n: this.n, rasgos: r, fallos, ok: !fallos.length, avisado: [...this.avisado] });
+      }
+    }
+  }
+}

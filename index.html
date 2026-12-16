@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goniómetro por cámara — prototipo</title>
+<style>
+  :root { --bg:#0f1720; --panel:#17212c; --line:#263443; --text:#e6edf3; --muted:#8b9bab; --accent:#3fb6a8; --warn:#e0a040; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0 12px 0 0; }
+  select, button, label.file { font:inherit; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 10px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#06201d; font-weight:600; }
+  button.rec { border-color:#c0504d; }
+  button.rec.on { background:#c0504d; color:#fff; }
+  input[type=file] { display:none; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; padding:16px; }
+  @media (max-width:900px){ main { grid-template-columns:1fr; } }
+  .stage { position:relative; background:#000; border-radius:8px; overflow:hidden; aspect-ratio:4/3; }
+  .stage video, .stage canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .mirror { transform:scaleX(-1); }
+  .hint { color:var(--muted); font-size:13px; margin-top:8px; }
+  #status { color:var(--muted); font-size:13px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border-radius:8px; overflow:hidden; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; font-size:18px; }
+  td.max { text-align:right; font-variant-numeric:tabular-nums; color:var(--accent); }
+  tr.low td { opacity:.4; }
+  tr.sel td:first-child { border-left:3px solid var(--accent); }
+  .side h2 { font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:16px 0 8px; }
+  .reps { font-size:44px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row input[type=number] { width:64px; font:inherit; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px; }
+  .viewcheck { margin-top:8px; padding:8px 12px; border-radius:6px; background:var(--panel); border-left:4px solid var(--muted); }
+  .viewcheck.ok { border-left-color:var(--accent); }
+  .viewcheck.bad { border-left-color:var(--warn); color:var(--warn); }
+  .err { color:var(--muted); font-size:12px; margin-left:4px; }
+</style>
+<script src="fichas.js"></script>
+</head>
+<body>
+<header>
+  <h1>Goniómetro por cámara</h1>
+  <label>Vista
+    <select id="view">
+      <option value="sag">De perfil (sagital)</option>
+      <option value="front">De frente (frontal)</option>
+    </select>
+  </label>
+  <button id="cam" class="primary">Usar cámara</button>
+  <label class="file">Analizar vídeo…<input id="file" type="file" accept="video/*"></label>
+  <span id="status">Cargando modelo…</span>
+  <a href="app.html" style="margin-left:auto;color:var(--accent);font-weight:700">App Arco →</a>
+  <a href="coach.html" style="color:var(--accent)">Coach →</a>
+  <a href="pacientes.html" id="fichasLink" style="color:var(--accent)">Fichas de pacientes →</a>
+</header>
+
+<main>
+  <div>
+    <div class="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas"></canvas>
+    </div>
+    <div id="viewCheck" class="viewcheck">Esperando a la persona…</div>
+    <p class="hint">Cuerpo entero en la imagen, buena luz, ropa ajustada y el móvil vertical y quieto a la altura de la cadera.
+      Lateral: el plano sagital (flexión y extensión). De frente: el plano frontal (abducción e inclinación).
+      Las rotaciones no se miden con una sola cámara.</p>
+  </div>
+
+  <div class="side">
+    <h2>Ángulos (grados)</h2>
+    <table>
+      <thead><tr><th>Movimiento</th><th style="text-align:right">Ahora</th><th style="text-align:right">Máx.</th></tr></thead>
+      <tbody id="angles"></tbody>
+    </table>
+    <div class="row" style="margin-top:8px">
+      <button id="resetMax">Reiniciar máximos</button>
+    </div>
+
+    <h2>Guardar en la ficha</h2>
+    <p class="hint" style="margin-top:0">Pulsa «Reiniciar máximos», pide al paciente 2–3 movimientos completos y guarda el máximo.</p>
+    <div class="row"><select id="fPac" style="flex:1"></select></div>
+    <div class="row" style="margin-top:8px"><select id="fMov" style="flex:1"></select></div>
+    <div class="row" style="margin-top:8px">
+      <span class="reps" id="fVal" style="font-size:28px">–</span>
+      <button id="fSave" class="primary">Guardar máximo</button>
+    </div>
+    <div id="fMsg" class="hint"></div>
+
+    <h2>Repeticiones</h2>
+    <div class="row">
+      <select id="repAngle"></select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      sube de <input id="repLow" type="number" value="30"> a <input id="repHigh" type="number" value="120"> °
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="reps" id="reps">0</span>
+      <span id="lastRep" class="hint"></span>
+      <button id="resetReps">Poner a 0</button>
+    </div>
+
+    <h2>Validación con goniómetro</h2>
+    <p class="hint">El paciente mantiene la postura quieto. Mides con el goniómetro, escribes el valor y pulsas Capturar mientras sigue quieto: la app guarda la mediana de su último segundo.</p>
+    <div class="row"><select id="valAngle"></select></div>
+    <div class="row" style="margin-top:8px">
+      Goniómetro <input id="gonio" type="number" inputmode="decimal"> °
+      <button id="capture" class="primary">Capturar</button>
+    </div>
+    <div id="valMsg" class="hint"></div>
+    <table style="margin-top:8px">
+      <thead><tr><th>Movimiento</th><th style="text-align:right">App</th><th style="text-align:right">Gonio</th><th style="text-align:right">Dif.</th><th></th></tr></thead>
+      <tbody id="valRows"></tbody>
+    </table>
+    <div id="valSummary" class="hint" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="valCsv">Descargar validación CSV</button>
+      <button id="valClear">Borrar todo</button>
+    </div>
+
+    <h2>Grabación continua (opcional)</h2>
+    <div class="row">
+      <button id="rec" class="rec">Grabar ángulos</button>
+      <button id="csv">Descargar CSV</button>
+      <span id="recInfo" class="hint"></span>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { PoseLandmarker, FilesetResolver, DrawingUtils }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+const status = (t) => $("status").textContent = t;
+
+// ---- Modelo de pose (33 puntos, se ejecuta en el navegador) ----
+const vision = await FilesetResolver.forVisionTasks(
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+const landmarker = await PoseLandmarker.createFromOptions(vision, {
+  baseOptions: {
+    modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+    delegate: "GPU",
+  },
+  runningMode: "VIDEO",
+  numPoses: 1,
+});
+const draw = new DrawingUtils(ctx);
+status("Modelo listo. Elige cámara o vídeo.");
+
+// ---- Geometría ----
+// Índices MediaPipe: 11/12 hombro I/D, 13/14 codo, 15/16 muñeca, 23/24 cadera, 25/26 rodilla, 27/28 tobillo.
+const P = { lS:11, rS:12, lE:13, rE:14, lW:15, rW:16, lH:23, rH:24, lK:25, rK:26, lA:27, rA:28 };
+const MIN_VIS = 0.6;
+
+let W = 640, H = 480;
+const pt = (lm, i) => ({ x: lm[i].x * W, y: lm[i].y * H, v: lm[i].visibility ?? 1 });
+const mid = (a, b) => ({ x:(a.x+b.x)/2, y:(a.y+b.y)/2, v:Math.min(a.v,b.v) });
+const vec = (a, b) => ({ x:b.x-a.x, y:b.y-a.y });
+const deg = (r) => r * 180 / Math.PI;
+// Ángulo sin signo entre dos vectores, 0–180.
+const between = (u, v) => {
+  const d = (u.x*v.x + u.y*v.y) / (Math.hypot(u.x,u.y) * Math.hypot(v.x,v.y) || 1);
+  return deg(Math.acos(Math.max(-1, Math.min(1, d))));
+};
+const DOWN = { x:0, y:1 };
+// Ángulo con signo de un vector respecto a la vertical hacia arriba (positivo = hacia la derecha de la imagen).
+const tiltFromUp = (u) => deg(Math.atan2(u.x, -u.y));
+const vis = (...ps) => Math.min(...ps.map(p => p.v));
+
+// Cada medida: [nombre, función que devuelve {value, vis}, error típico medido en REHAB24-6,
+//               movimiento en la ficha, lado ("der"/"izq", "near" = el que mira a la cámara, "" = no aplica)].
+// Error típico = mediana del error en el pico de cada repetición, lado cercano, vista correcta (10 personas, mocap).
+function measures(view) {
+  if (view === "front") {
+    return [
+      ["Abducción hombro der.", (g) => ({ value: between(vec(g.mS,g.mH), vec(g.rS,g.rE)), vis: vis(g.rS,g.rE,g.mH) }), "±9° (tiende a +8°)", "Abducción hombro", "der"],
+      ["Abducción hombro izq.", (g) => ({ value: between(vec(g.mS,g.mH), vec(g.lS,g.lE)), vis: vis(g.lS,g.lE,g.mH) }), "±9° (tiende a +8°)", "Abducción hombro", "izq"],
+      ["Abducción cadera der.", (g) => ({ value: between(vec(g.mS,g.mH), vec(g.rH,g.rK)), vis: vis(g.rH,g.rK,g.mS) }), "±3°", "Abducción cadera", "der"],
+      ["Abducción cadera izq.", (g) => ({ value: between(vec(g.mS,g.mH), vec(g.lH,g.lK)), vis: vis(g.lH,g.lK,g.mS) }), "±3°", "Abducción cadera", "izq"],
+      ["Flexión codo der.", (g) => ({ value: 180 - between(vec(g.rE,g.rS), vec(g.rE,g.rW)), vis: vis(g.rS,g.rE,g.rW) }), "±8° (brazos en el plano frontal)", "Flexión codo", "der"],
+      ["Flexión codo izq.", (g) => ({ value: 180 - between(vec(g.lE,g.lS), vec(g.lE,g.lW)), vis: vis(g.lS,g.lE,g.lW) }), "±8° (brazos en el plano frontal)", "Flexión codo", "izq"],
+      ["Inclinación lateral tronco", (g) => ({ value: tiltFromUp(vec(g.mH,g.mS)), vis: vis(g.mH,g.mS), signed:true }), "sin validar", "Inclinación lateral tronco", ""],
+      ["Desviación rodilla der. (valgo/varo)", (g) => ({ value: 180 - between(vec(g.rK,g.rH), vec(g.rK,g.rA)), vis: vis(g.rH,g.rK,g.rA) }), "sin validar", "Valgo/varo rodilla", "der"],
+      ["Desviación rodilla izq. (valgo/varo)", (g) => ({ value: 180 - between(vec(g.lK,g.lH), vec(g.lK,g.lA)), vis: vis(g.lH,g.lK,g.lA) }), "sin validar", "Valgo/varo rodilla", "izq"],
+    ];
+  }
+  // De perfil se mide solo el lado que mira a la cámara (g.near): el del fondo da errores de 50–90°.
+  const S = (k) => (g) => g[g.near + k];
+  return [
+    ["Flexión hombro", (g) => ({ value: between(vec(S("S")(g),S("H")(g)), vec(S("S")(g),S("E")(g))), vis: vis(S("S")(g),S("H")(g),S("E")(g)) }), "sin validar", "Flexión hombro", "near"],
+    ["Flexión codo", (g) => ({ value: 180 - between(vec(S("E")(g),S("S")(g)), vec(S("E")(g),S("W")(g))), vis: vis(S("S")(g),S("E")(g),S("W")(g)) }), "poco fiable (±22° en flexiones)", "Flexión codo", "near"],
+    ["Flexión cadera", (g) => ({ value: 180 - between(vec(S("H")(g),S("S")(g)), vec(S("H")(g),S("K")(g))), vis: vis(S("S")(g),S("H")(g),S("K")(g)) }), "±5°", "Flexión cadera", "near"],
+    ["Flexión rodilla", (g) => ({ value: 180 - between(vec(S("K")(g),S("H")(g)), vec(S("K")(g),S("A")(g))), vis: vis(S("H")(g),S("K")(g),S("A")(g)) }), "±7°", "Flexión rodilla", "near"],
+    ["Flexión tronco (vs vertical)", (g) => ({ value: between(vec(S("H")(g),S("S")(g)), { x:0, y:-1 }), vis: vis(S("H")(g),S("S")(g)) }), "±2°", "Flexión tronco", ""],
+    ["Muslo vs vertical", (g) => ({ value: between(vec(S("H")(g),S("K")(g)), DOWN), vis: vis(S("H")(g),S("K")(g)) }), "sin validar"],
+  ];
+}
+
+// Comprobación de colocación: anchura de hombros y caderas en la imagen / longitud del tronco.
+// En REHAB24-6 (5–95 %): perfil 0,03–0,12 · diagonal 0,25–0,48 · frente 0,47–0,61.
+const PERFIL_MAX = 0.18, FRENTE_MIN = 0.45;
+let widthRatio = null, depthDiff = 0, lastNear = null;
+
+// ---- Estado ----
+let current = [], smooth = {}, hist = {}, maxes = {}, reps = 0, repPhase = "low", repStart = 0, lastRepMs = 0;
+let recording = false, rows = [], recStart = 0;
+const ALPHA = 0.35; // suavizado exponencial
+
+function rebuild() {
+  current = measures($("view").value);
+  smooth = {}; hist = {}; maxes = {};
+  $("valAngle").innerHTML = current.map((m, i) => `<option value="${i}">${m[0]}</option>`).join("");
+  $("angles").innerHTML = current.map((m, i) =>
+    `<tr id="a${i}"><td>${m[0]}<span class="err">${m[2]}</span></td><td class="num">–</td><td class="max">–</td></tr>`).join("");
+  widthRatio = null;
+  $("repAngle").innerHTML = current.map((m, i) => `<option value="${i}">${m[0]}</option>`).join("");
+  resetReps();
+  renderFichaMov();
+  const sag = $("view").value !== "front";
+  video.classList.toggle("mirror", usingCam && !sag);
+  canvas.classList.toggle("mirror", usingCam && !sag);
+}
+function resetReps() { reps = 0; repPhase = "low"; $("reps").textContent = "0"; $("lastRep").textContent = ""; }
+$("view").onchange = rebuild;
+$("resetMax").onclick = () => { maxes = {}; $("fVal").textContent = "–"; };
+$("resetReps").onclick = resetReps;
+$("repAngle").onchange = resetReps;
+
+// ---- Fuentes: cámara o archivo ----
+let usingCam = false, running = false;
+$("cam").onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" }, audio: false });
+    video.srcObject = stream; video.removeAttribute("src"); video.loop = false;
+    usingCam = true; await video.play(); start();
+  } catch (e) { status("No se pudo abrir la cámara: " + e.message); }
+};
+$("file").onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  if (video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+  video.src = URL.createObjectURL(f); video.loop = true; usingCam = false;
+  await video.play(); start();
+};
+function start() {
+  rebuild();
+  status(usingCam ? "Cámara activa." : "Analizando vídeo.");
+  if (!running) { running = true; requestAnimationFrame(loop); }
+}
+
+// ---- Bucle ----
+let lastVideoTime = -1;
+function loop() {
+  requestAnimationFrame(loop);
+  if (video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  W = video.videoWidth; H = video.videoHeight;
+  if (canvas.width !== W) { canvas.width = W; canvas.height = H; }
+
+  const res = landmarker.detectForVideo(video, performance.now());
+  ctx.clearRect(0, 0, W, H);
+  const lm = res.landmarks?.[0];
+  if (!lm) { status("No se ve a nadie en la imagen."); return; }
+  status(usingCam ? "Cámara activa." : "Analizando vídeo.");
+
+  draw.drawConnectors(lm, PoseLandmarker.POSE_CONNECTIONS, { color: "#3fb6a8", lineWidth: 3 });
+  draw.drawLandmarks(lm, { color: "#e6edf3", radius: 3 });
+
+  const g = {};
+  for (const [k, i] of Object.entries(P)) g[k] = pt(lm, i);
+  g.mS = mid(g.lS, g.rS); g.mH = mid(g.lH, g.rH);
+
+  // Lado cercano a la cámara: profundidad 3D que estima MediaPipe (z menor = más cerca).
+  const wl = res.worldLandmarks?.[0];
+  if (wl) {
+    const z = (ids) => ids.reduce((s, i) => s + wl[i].z, 0) / ids.length;
+    depthDiff += 0.2 * ((z([11, 23, 25]) - z([12, 24, 26])) - depthDiff);
+  }
+  g.near = depthDiff < 0 ? "l" : "r";
+  lastNear = g.near;
+
+  // ¿Está colocado como pide la vista elegida?
+  const torso = Math.hypot(g.mS.x - g.mH.x, g.mS.y - g.mH.y) || 1;
+  const r = (Math.abs(g.lS.x - g.rS.x) + Math.abs(g.lH.x - g.rH.x)) / 2 / torso;
+  widthRatio = widthRatio === null ? r : widthRatio + 0.15 * (r - widthRatio);
+  const sag = $("view").value === "sag";
+  const placed = sag ? widthRatio <= PERFIL_MAX : widthRatio >= FRENTE_MIN;
+  const vc = $("viewCheck");
+  vc.className = "viewcheck " + (placed ? "ok" : "bad");
+  vc.textContent = placed
+    ? (sag ? `De perfil: bien. Midiendo el lado ${g.near === "l" ? "izquierdo" : "derecho"} (el que mira a la cámara).` : "De frente: bien colocado.")
+    : (sag ? (widthRatio >= FRENTE_MIN ? "Estás de frente: gira 90° hasta ponerte de perfil." : "Estás en diagonal: gira un poco más hasta quedar de perfil.")
+           : (widthRatio <= PERFIL_MAX ? "Estás de perfil: gira 90° hasta mirar a la cámara." : "Estás en diagonal: gira hasta mirar de frente a la cámara."))
+      + " Con esta colocación los ángulos no son fiables.";
+
+  const now = performance.now();
+  const snapshot = {};
+  current.forEach(([name, fn], i) => {
+    const { value, vis: v, signed } = fn(g);
+    const tr = $("a" + i);
+    const ok = placed && v >= MIN_VIS && Number.isFinite(value);
+    tr.classList.toggle("low", !ok);
+    if (!ok) return;
+    const s = smooth[i] = smooth[i] === undefined ? value : smooth[i] + ALPHA * (value - smooth[i]);
+    const h = hist[i] ||= [];
+    h.push({ t: now, v: s });
+    while (h.length && now - h[0].t > 1500) h.shift();
+    // El máximo usa la mediana de los últimos 300 ms: un pico de un fotograma no cuenta.
+    const robust = medianSince(h, now, 300);
+    const mag = signed ? Math.abs(robust) : robust;
+    if (maxes[i] === undefined || mag > maxes[i]) maxes[i] = mag;
+    tr.children[1].textContent = (signed && s > 0 ? "+" : "") + s.toFixed(0);
+    tr.children[2].textContent = maxes[i].toFixed(0);
+    if (i === +$("fMov").value) $("fVal").textContent = maxes[i].toFixed(0) + "°";
+    snapshot[name] = s;
+  });
+
+  // Repeticiones con histéresis sobre el ángulo elegido.
+  const ri = +$("repAngle").value, lo = +$("repLow").value, hi = +$("repHigh").value;
+  document.querySelectorAll("#angles tr").forEach((tr, i) => tr.classList.toggle("sel", i === ri));
+  const a = smooth[ri];
+  if (a !== undefined) {
+    const m = current[ri] && snapshot[current[ri][0]] !== undefined ? Math.abs(a) : null;
+    if (m !== null) {
+      if (repPhase === "low" && m >= hi) { repPhase = "high"; }
+      else if (repPhase === "high" && m <= lo) {
+        repPhase = "low"; reps++;
+        const dur = lastRepMs ? ((now - lastRepMs) / 1000).toFixed(1) + " s" : "";
+        lastRepMs = now;
+        $("reps").textContent = reps;
+        $("lastRep").textContent = dur ? `última: ${dur}` : "";
+      }
+    }
+  }
+
+  if (recording) {
+    rows.push({ t: ((now - recStart) / 1000).toFixed(3), ...snapshot });
+    $("recInfo").textContent = `${rows.length} muestras`;
+  }
+}
+
+function medianSince(h, now, ms) {
+  const v = h.filter(p => now - p.t <= ms).map(p => p.v).sort((a, b) => a - b);
+  if (!v.length) return NaN;
+  const m = v.length >> 1;
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+}
+
+// ---- Guardar en la ficha del paciente ----
+function renderFichaPac() {
+  const ps = Fichas.load().pacientes;
+  const want = new URLSearchParams(location.hash.slice(1)).get("p") || $("fPac").value;
+  $("fPac").innerHTML = ps.length
+    ? ps.map(p => `<option value="${p.id}">${p.nombre.replace(/[&<>"']/g, "")}</option>`).join("")
+    : `<option value="">Crea antes un paciente en Fichas</option>`;
+  if (ps.some(p => p.id === want)) $("fPac").value = want;
+  $("fichasLink").href = "pacientes.html" + ($("fPac").value ? "#p=" + encodeURIComponent($("fPac").value) : "");
+}
+function renderFichaMov() {
+  $("fMov").innerHTML = current.map((m, i) => m[3] ? `<option value="${i}">${m[0]}</option>` : "").join("");
+  $("fVal").textContent = "–";
+}
+$("fPac").onchange = renderFichaPac;
+$("fMov").onchange = () => { const i = +$("fMov").value; $("fVal").textContent = maxes[i] !== undefined ? maxes[i].toFixed(0) + "°" : "–"; };
+window.addEventListener("focus", renderFichaPac);
+renderFichaPac();
+$("fSave").onclick = () => {
+  const msg = (t) => $("fMsg").textContent = t;
+  const pid = $("fPac").value, i = +$("fMov").value, m = current[i];
+  if (!pid) return msg("Primero crea el paciente en Fichas de pacientes.");
+  if (!m || maxes[i] === undefined) return msg("Todavía no hay un máximo medido para ese movimiento.");
+  let lado = m[4];
+  if (lado === "near") lado = lastNear === "l" ? "izq" : lastNear === "r" ? "der" : "";
+  Fichas.addMedida({ pacienteId: pid, mov: m[3], lado, valor: Math.round(maxes[i]), metodo: "cámara",
+    error: m[2], nota: $("view").value === "sag" ? "de perfil" : "de frente" });
+  const p = Fichas.load().pacientes.find(x => x.id === pid);
+  msg(`Guardado: ${m[3]}${lado ? " " + Fichas.LADOS[lado].toLowerCase() : ""} ${Math.round(maxes[i])}° en la ficha de ${p?.nombre ?? ""}.`);
+};
+
+// ---- Validación con goniómetro ----
+const VKEY = "validacion-goniometro";
+let val = JSON.parse(localStorage.getItem(VKEY) || "[]");
+const saveVal = () => localStorage.setItem(VKEY, JSON.stringify(val));
+
+function renderVal() {
+  $("valRows").innerHTML = val.map((r, k) => `<tr>
+    <td>${r.mov}</td><td class="max">${r.app.toFixed(0)}</td><td class="max">${r.gonio}</td>
+    <td class="max">${(r.app - r.gonio > 0 ? "+" : "") + (r.app - r.gonio).toFixed(0)}</td>
+    <td><button data-k="${k}" class="del" style="padding:2px 8px">×</button></td></tr>`).reverse().join("");
+  document.querySelectorAll("button.del").forEach(b => b.onclick = () => { val.splice(+b.dataset.k, 1); saveVal(); renderVal(); });
+  const by = {};
+  for (const r of val) (by[r.mov] ||= []).push(r.app - r.gonio);
+  $("valSummary").innerHTML = Object.entries(by).map(([mov, d]) => {
+    const mae = d.reduce((s, x) => s + Math.abs(x), 0) / d.length;
+    const bias = d.reduce((s, x) => s + x, 0) / d.length;
+    const worst = Math.max(...d.map(Math.abs));
+    return `<b>${mov}</b>: n=${d.length}, error medio ${mae.toFixed(1)}°, sesgo ${bias > 0 ? "+" : ""}${bias.toFixed(1)}°, peor ${worst.toFixed(0)}°`;
+  }).join("<br>");
+}
+renderVal();
+
+$("capture").onclick = () => {
+  const i = +$("valAngle").value, g = parseFloat($("gonio").value.replace(",", "."));
+  const msg = (t) => $("valMsg").textContent = t;
+  if (!Number.isFinite(g)) return msg("Escribe primero el valor del goniómetro.");
+  const h = hist[i] || [], now = performance.now();
+  const recent = h.filter(p => now - p.t <= 1000);
+  if (recent.length < 5) return msg("La app no ve bien esa articulación ahora mismo.");
+  const vals = recent.map(p => p.v);
+  const spread = Math.max(...vals) - Math.min(...vals);
+  const app = Math.abs(medianSince(h, now, 1000));
+  val.push({ mov: current[i][0], vista: $("view").value, app, gonio: g, oscilacion: spread, hora: new Date().toISOString() });
+  saveVal(); renderVal();
+  $("gonio").value = "";
+  msg(spread > 8 ? `Capturado, pero se movió ${spread.toFixed(0)}° en ese segundo: repítelo si puedes.` : "Capturado.");
+};
+$("valClear").onclick = () => { if (confirm("¿Borrar todas las capturas de validación?")) { val = []; saveVal(); renderVal(); } };
+$("valCsv").onclick = () => {
+  if (!val.length) return;
+  const num = (x) => x.toFixed(1).replace(".", ",");
+  const lines = ["Movimiento;Vista;App (°);Goniómetro (°);Diferencia (°);Oscilación 1 s (°);Hora",
+    ...val.map(r => [r.mov, r.vista, num(r.app), num(r.gonio), num(r.app - r.gonio), num(r.oscilacion), r.hora].join(";"))];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" }));
+  a.download = `validacion-goniometro-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+};
+
+// ---- Registro y CSV ----
+$("rec").onclick = () => {
+  recording = !recording;
+  $("rec").classList.toggle("on", recording);
+  $("rec").textContent = recording ? "Parar" : "Grabar ángulos";
+  if (recording) { rows = []; recStart = performance.now(); }
+};
+$("csv").onclick = () => {
+  if (!rows.length) { $("recInfo").textContent = "No hay nada grabado."; return; }
+  const cols = ["t", ...current.map(m => m[0])];
+  const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  const lines = [cols.map(esc).join(";"),
+    ...rows.map(r => cols.map(c => r[c] === undefined ? "" : String(typeof r[c] === "number" ? r[c].toFixed(1) : r[c]).replace(".", ",")).join(";"))];
+  const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `angulos-${$("view").value}-${new Date().toISOString().slice(0,19).replace(/:/g,"")}.csv`;
+  a.click();
+};
+</script>
+</body>
+</html>

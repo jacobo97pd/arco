@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Arco</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230b0b0c%27/%3E%3Ccircle cx=%2724%27 cy=%2724%27 r=%274%27 fill=%27%23ff4d2e%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b0b0c);--ink:light-dark(#0b0b0c,#f4f4f5);--mut:light-dark(#6e6e73,#9a9aa0);
+  --line:light-dark(#ececef,#232326);--soft:light-dark(#f5f5f7,#161618);--acc:#ff4d2e;--acc-ink:#fff;--ok:#16a34a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Archivo,Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:12px}
+a{color:inherit;text-decoration:none}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 8px) 20px calc(96px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;height:52px}
+.logo{font:900 26px/1 Archivo,sans-serif;letter-spacing:-.04em}
+.logo i{font-style:normal;color:var(--acc)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:7px 12px;border-radius:99px;background:var(--soft)}
+.chip.acc{background:var(--acc);color:var(--acc-ink)}
+.h-xl{font-size:clamp(34px,10vw,46px);line-height:1.02;font-weight:900;margin:18px 0 6px}
+.sub{color:var(--mut);margin:0 0 20px}
+.hero{position:relative;border-radius:28px;background:var(--soft);overflow:hidden;aspect-ratio:1/1;display:block;width:100%}
+.hero [data-anim]{position:absolute;inset:0}.hero [data-anim] svg{width:100%;height:100%;display:block}
+.hero.with-text>[data-anim]{bottom:96px;top:8px}
+.hero .over{position:absolute;left:20px;right:20px;bottom:18px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;text-align:left}
+.hero .over h2{font-size:28px;font-weight:900;line-height:1.05}
+.hero .over p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.play{flex:none;width:64px;height:64px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(255,77,46,.35)}
+.list{display:flex;flex-direction:column;margin-top:8px}
+.item{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.thumb{flex:none;width:64px;height:64px;border-radius:18px;background:var(--soft);overflow:hidden}
+.thumb svg{width:100%;height:100%}
+.item b{display:block;font-weight:600}
+.item small{color:var(--mut);font-size:13px}
+.item .go{margin-left:auto;flex:none;color:var(--mut)}
+.done{color:var(--ok)!important}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:28px 0 4px}
+.sec h3{font-size:20px;font-weight:800}
+.sec span{color:var(--mut);font-size:14px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--ink);color:var(--bg);vertical-align:2px;margin-left:6px}
+.badge.beta{background:var(--soft);color:var(--mut)}
+.probanner{display:flex;gap:14px;align-items:center;margin-top:24px;padding:18px;border-radius:24px;background:var(--ink);color:var(--bg);text-align:left;width:100%}
+.probanner b{font:800 18px/1.2 Archivo,sans-serif;display:block}
+.probanner small{opacity:.7}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 8px;padding:4px 20px;scrollbar-width:none}
+.chips button{flex:none;padding:9px 16px;border-radius:99px;background:var(--soft);font-weight:600;font-size:15px;min-height:40px}
+.chips button.on{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{text-align:left;display:block}
+.card .thumb{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:22px}
+.thumb svg{display:block}
+.card b{display:block;font-weight:600;margin-top:8px;line-height:1.25}
+.card small{color:var(--mut);font-size:13px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0 8px;font-size:12px;font-weight:600;color:var(--mut)}
+.tabs a.on{color:var(--ink)}
+.tabs svg{width:24px;height:24px}
+.back{display:inline-flex;align-items:center;gap:6px;height:44px;font-weight:600}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0 0}
+.steps li{counter-increment:s;display:flex;gap:14px;padding:10px 0}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px}
+.warnlist{padding-left:18px;margin:8px 0 0;color:var(--mut)}
+.cta{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));margin:24px -20px 0;padding:16px 20px 12px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(transparent,var(--bg) 22%)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:58px;border-radius:18px;font-weight:700;font-size:17px;width:100%}
+.btn.acc{background:var(--acc);color:#fff;box-shadow:0 10px 30px rgba(255,77,46,.3)}
+.btn.ink{background:var(--ink);color:var(--bg)}
+.btn.soft{background:var(--soft)}
+.note{font-size:13px;color:var(--mut);margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.stat{background:var(--soft);border-radius:20px;padding:14px}
+.stat b{display:block;font:900 30px/1 Archivo,sans-serif}
+.stat small{color:var(--mut);font-size:13px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:120px;margin-top:12px}
+.week div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;font-size:12px;color:var(--mut)}
+.week i{display:block;width:100%;border-radius:8px;background:var(--soft);min-height:6px}
+.week i.f{background:var(--acc)}
+/* Hoja Pro */
+.sheet{position:fixed;inset:0;z-index:20;display:none;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.sheet>div{background:var(--bg);width:100%;max-width:480px;border-radius:28px 28px 0 0;padding:24px 22px calc(24px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}
+.sheet h2{font-size:32px;font-weight:900;line-height:1.05}
+.feat{list-style:none;padding:0;margin:18px 0}
+.feat li{display:flex;gap:12px;padding:9px 0}
+.feat li::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat}
+.price{display:flex;align-items:baseline;gap:6px;margin:6px 0 16px}
+.price b{font:900 40px/1 Archivo,sans-serif}
+/* Coach a pantalla completa */
+.coach{position:fixed;inset:0;z-index:30;background:#000;color:#fff;display:none}
+.coach.open{display:block}
+.coach video,.coach canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mirror{transform:scaleX(-1)}
+.c-top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#000a,#0000)}
+.c-top b{font:800 18px Archivo,sans-serif}
+.x{width:44px;height:44px;border-radius:50%;background:#fff2;display:grid;place-items:center}
+.ring{position:absolute;top:calc(env(safe-area-inset-top) + 72px);right:16px;width:112px;height:112px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1}
+.ring div b{font:900 44px Archivo,sans-serif;display:block}
+.ring div small{font-size:12px;opacity:.75}
+.cue{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 24px);text-align:center;font:800 clamp(26px,7vw,40px)/1.15 Archivo,sans-serif;padding:18px;border-radius:24px;background:#0009;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cue:empty{display:none}
+.cue.ok{background:#16a34add}.cue.bad{background:#ff4d2ee6}
+.big{position:absolute;inset:0;display:grid;place-items:center;font:900 160px Archivo,sans-serif;text-shadow:0 6px 40px #000;pointer-events:none}
+.panel{position:absolute;left:0;right:0;bottom:0;background:var(--bg);color:var(--ink);border-radius:28px 28px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));max-height:88dvh;overflow:auto}
+.panel h2{font-size:28px;font-weight:900;line-height:1.05}
+.place{display:flex;gap:14px;align-items:center;margin:14px 0}
+.place svg{flex:none;width:96px;height:96px;background:var(--soft);border-radius:20px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px;margin:10px 0}
+.seg button{height:44px;border-radius:11px;font-weight:600}
+.seg button.on{background:var(--bg);box-shadow:0 1px 4px #0002}
+.stepper{display:flex;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:6px 8px;margin:10px 0}
+.stepper button{width:44px;height:44px;border-radius:10px;font-size:24px;font-weight:700}
+.stepper b{font:900 24px Archivo,sans-serif}
+.link{color:var(--mut);text-decoration:underline;font-size:14px;margin-top:12px;display:inline-block;min-height:44px;line-height:44px}
+.result{font:900 64px/1 Archivo,sans-serif;margin:10px 0 0}
+.result small{font:600 18px Inter,sans-serif;color:var(--mut)}
+.fixes{list-style:none;padding:0;margin:12px 0}
+.fixes li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.dots i{width:22px;height:22px;border-radius:50%;background:var(--ok)}
+.dots i.no{background:var(--acc)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:600}
+.media,.media [data-anim]{position:absolute;inset:0}.media svg{width:100%;height:100%;display:block}
+.hero.with-text .media{bottom:96px;top:4px}
+.vid{width:100%;height:100%;object-fit:contain;display:block}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.app>*{animation:entra .38s cubic-bezier(.2,.8,.2,1) both}
+.app>*:nth-child(2){animation-delay:.03s}.app>*:nth-child(3){animation-delay:.06s}.app>*:nth-child(4){animation-delay:.09s}.app>*:nth-child(5){animation-delay:.12s}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}}
+a.item,a.card,.hero,.btn,.play{transition:transform .15s ease}
+a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
+.intro{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 22px);max-width:480px;margin:0 auto}
+.intro .stagebox{position:relative;flex:1;min-height:0;border-radius:32px;background:var(--soft);overflow:hidden;margin:14px 0 22px}
+.intro h1{font-size:clamp(38px,11vw,52px);line-height:1;font-weight:900}
+.intro p{color:var(--mut);margin:12px 0 20px;font-size:17px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script src="fichas.js"></script>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<div class="tabs"><nav id="tabs">
+  <a href="#hoy" data-t="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoy</a>
+  <a href="#ejercicios" data-t="ejercicios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Ejercicios</a>
+  <a href="#progreso" data-t="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progreso</a>
+</nav></div>
+
+<div class="sheet" id="pro"><div>
+  <span class="chip acc">Arco Pro</span>
+  <h2 style="margin-top:14px">Alguien te corrige mientras entrenas.</h2>
+  <p class="sub" style="margin:10px 0 0">La cámara del móvil ve tu movimiento y una voz te dice qué ajustar, repetición a repetición.</p>
+  <ul class="feat">
+    <li>Correcciones por voz en tiempo real, también con cascos</li>
+    <li>Solo cuentan las repeticiones bien hechas</li>
+    <li>Mide tus grados de movimiento y tu evolución</li>
+    <li>Tu fisio puede grabar tu referencia personal</li>
+  </ul>
+  <div class="price"><b>4,99 €</b><span class="sub" style="margin:0">al mes · precio de ejemplo</span></div>
+  <button class="btn acc" id="proYes">Probar 7 días gratis</button>
+  <button class="btn soft" id="proNo" style="margin-top:10px">Ahora no</button>
+  <p class="note">Prototipo: no hay cobro real. Al probar, se activa Pro en este móvil.</p>
+</div></div>
+
+<div class="coach" id="coach">
+  <video id="video" playsinline muted></video>
+  <canvas id="canvas"></canvas>
+  <div class="c-top"><b id="cTitle"></b><button class="x" id="cClose" aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="ring" id="ring" hidden><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#0008" stroke="#fff3" stroke-width="10"/><circle id="ringArc" cx="60" cy="60" r="52" fill="none" stroke="#ff4d2e" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><div><span><b id="cCount">0</b><small id="cOf">de 10</small></span></div></div>
+  <div class="cue" id="cue"></div>
+  <div class="big" id="big"></div>
+  <div class="loading" id="cLoading" hidden>Preparando el coach…</div>
+  <div class="panel" id="cPanel"></div>
+</div>
+
+<script type="module">
+import * as M from "./motor.js";
+import * as C from "./coach-core.js";
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+const YO = "yo";
+
+// ---------- Catálogo (contenido de ejemplo: los textos y vídeos definitivos los hace el fisio) ----------
+const EJ = [
+  { id:"sentadilla", nombre:"Sentadilla", zona:"Rodilla", nivel:"Básico", series:"3 × 10", min:4, coach:"sentadilla", anim:"squat",
+    pasos:["Pies a la anchura de las caderas, puntas ligeramente hacia fuera.","Lleva la cadera atrás como si fueras a sentarte.","Baja hasta que los muslos queden casi horizontales.","Sube empujando el suelo con todo el pie."],
+    errores:["Inclinar demasiado el tronco hacia delante","Quedarse corto de recorrido","Bajar de golpe"] },
+  { id:"abd-cadera", nombre:"Abducción de cadera de pie", zona:"Cadera", nivel:"Básico", series:"3 × 12", min:4, coach:"abdCadera", anim:"hipAbd",
+    pasos:["De pie, apóyate en una silla o pared si lo necesitas.","Separa la pierna hacia el lado con la rodilla estirada.","Sube sin inclinar el tronco hacia el otro lado.","Vuelve despacio al centro."],
+    errores:["Inclinar el tronco para subir más","Doblar la rodilla","Girar el pie hacia arriba"] },
+  { id:"abd-hombro", nombre:"Abducción de hombro", zona:"Hombro", nivel:"Básico", series:"3 × 10", min:4, coach:"abdHombro", anim:"shAbd",
+    pasos:["De pie, brazo estirado junto al cuerpo.","Sube el brazo hacia el lado con el codo estirado.","Llega hasta donde puedas sin dolor y sin encoger el hombro.","Baja despacio."],
+    errores:["Inclinar el tronco hacia el otro lado","Doblar el codo","Subir el brazo por delante en vez de por el lado"] },
+  { id:"zancada", nombre:"Zancada", zona:"Rodilla", nivel:"Intermedio", series:"3 × 8", min:5, coach:"zancada", beta:true, anim:"lunge",
+    pasos:["Da un paso largo hacia delante.","Baja la rodilla de atrás hacia el suelo.","La rodilla de delante queda en ángulo recto, sobre el tobillo.","Sube y repite."],
+    errores:["Inclinar el tronco","No bajar lo suficiente","Rodilla de delante hacia dentro"] },
+  { id:"puente", nombre:"Puente de glúteo", zona:"Cadera", nivel:"Básico", series:"3 × 12", min:4, coach:null, anim:"bridge",
+    pasos:["Boca arriba, rodillas dobladas y pies apoyados.","Aprieta glúteos y eleva la cadera.","Hombros, cadera y rodillas en línea.","Baja vértebra a vértebra."],
+    errores:["Arquear la zona lumbar","Separar las rodillas","Subir con impulso"] },
+  { id:"talones", nombre:"Elevación de talones", zona:"Tobillo", nivel:"Básico", series:"3 × 15", min:3, coach:null, anim:"calf",
+    pasos:["De pie, con apoyo ligero si lo necesitas.","Sube de puntillas lo más alto que puedas.","Mantén un segundo arriba.","Baja despacio, sin dejarte caer."],
+    errores:["Ir demasiado rápido","Cargar el peso hacia fuera del pie","Doblar las rodillas"] },
+];
+const PLAN = ["sentadilla", "abd-cadera", "puente"];
+
+// ---------- Estado local ----------
+const KEY = "arco-v1";
+const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+st.hechos ||= {};
+const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+const hoy = () => Fichas.today();
+const hechoHoy = (id) => (st.hechos[hoy()] || []).includes(id);
+const marcar = (id) => { (st.hechos[hoy()] ||= []); if (!hechoHoy(id)) st.hechos[hoy()].push(id); guardar(); };
+const diasActivos = () => {
+  const d = new Set(Object.entries(st.hechos).filter(([, v]) => v.length).map(([k]) => k));
+  for (const s of Fichas.load().sesiones) if (s.pacienteId === YO) d.add(s.fecha);
+  return d;
+};
+const fechaLocal = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+function racha() {
+  const d = diasActivos(); let n = 0; const t = new Date();
+  if (!d.has(fechaLocal(t))) t.setDate(t.getDate() - 1);
+  while (d.has(fechaLocal(t))) { n++; t.setDate(t.getDate() - 1); }
+  return n;
+}
+
+// ---------- Figura animada (sustituye al vídeo hasta tener los vuestros) ----------
+const ik = (H, F, a, b, prefer) => {
+  const dx = F[0] - H[0], dy = F[1] - H[1], d = Math.min(Math.hypot(dx, dy), a + b - 1e-3);
+  const al = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))), base = Math.atan2(dy, dx);
+  const k1 = [H[0] + a * Math.cos(base + al), H[1] + a * Math.sin(base + al)], k2 = [H[0] + a * Math.cos(base - al), H[1] + a * Math.sin(base - al)];
+  return prefer(k1) > prefer(k2) ? k1 : k2;
+};
+const rad = (g) => g * Math.PI / 180;
+const up = (P, L, g) => [P[0] + L * Math.sin(rad(g)), P[1] + L * Math.cos(rad(g))];
+function pose(anim, p) {
+  const A = 0.46, B = 0.46, T = 0.6, segs = [], act = [];
+  let head;
+  const S_ = (a, b, on) => (on ? act : segs).push([a, b]);
+  if (anim === "squat" || anim === "calf") {
+    const lift = anim === "calf" ? 0.08 * p : 0;
+    const H = anim === "squat" ? [-0.05 - 0.3 * p, 0.92 - 0.42 * p] : [0, 0.92 + lift];
+    const F = [0.04, 0.08 + lift], toe = [0.26, 0.02];
+    const K = ik(H, F, A, B, k => k[0]);
+    const S = up(H, T, anim === "squat" ? 6 + 36 * p : 2);
+    const hand = anim === "squat" ? [S[0] + 0.56 * Math.sin(rad(15 + 72 * p)), S[1] - 0.56 * Math.cos(rad(15 + 72 * p))] : [S[0] + 0.05, S[1] - 0.56];
+    S_(H, K, anim === "squat"); S_(K, F, true); S_(F, toe, anim === "calf"); S_(H, S); S_(S, hand);
+    head = up(S, 0.17, anim === "squat" ? 6 + 30 * p : 2);
+  } else if (anim === "lunge") {
+    const H = [0, 0.92 - 0.38 * p], F1 = [0.42, 0.08], F2 = [-0.44, 0.1 + 0.03 * p];
+    const K1 = ik(H, F1, A, B, k => k[0]), K2 = ik(H, F2, A, B, k => k[0] - k[1]);
+    const S = up(H, T, 3);
+    S_(H, K2); S_(K2, F2); S_(F2, [-0.62, 0.01]); S_(H, K1, true); S_(K1, F1, true); S_(F1, [0.62, 0.01], true); S_(H, S); S_(S, [S[0] + 0.08, S[1] - 0.5]);
+    head = up(S, 0.17, 3);
+  } else if (anim === "bridge") {
+    const S = [-0.72, 0.1], H = [-0.12, 0.12 + 0.3 * p], F = [0.42, 0.08];
+    const K = ik(H, F, A, B, k => k[1]);
+    S_(S, H, true); S_(H, K, true); S_(K, F); S_(F, [0.62, 0.02]); S_(S, [-0.2, 0.04]);
+    head = [-0.92, 0.12];
+  } else { // vistas de frente: la derecha de la persona queda a la izquierda de la imagen
+    const hip = anim === "hipAbd", th = hip ? 34 * p : 0, tilt = hip ? 4 * p : 0;
+    const HR = [-0.11, 0.95], HL = [0.11, 0.95], mid = [0, 0.95];
+    const top = up(mid, 0.55, tilt), SR = [top[0] - 0.2, top[1]], SL = [top[0] + 0.2, top[1]];
+    const FR = [HR[0] - 0.92 * Math.sin(rad(th + 3)), HR[1] - 0.92 * Math.cos(rad(th + 3))], FL = [HL[0] + 0.92 * Math.sin(rad(3)), HL[1] - 0.92 * Math.cos(rad(3))];
+    const ar = hip ? 14 : 12 + 140 * p;
+    const hR = [SR[0] - 0.58 * Math.sin(rad(ar)), SR[1] - 0.58 * Math.cos(rad(ar))], hL = [SL[0] + 0.58 * Math.sin(rad(12)), SL[1] - 0.58 * Math.cos(rad(12))];
+    S_(HR, FR, hip); S_(HL, FL); S_(HR, HL); S_(mid, top); S_(SR, SL); S_(SR, hR, !hip); S_(SL, hL);
+    head = up(top, 0.2, tilt);
+  }
+  return { segs, act, head };
+}
+function figura(anim, p, { fondo = true } = {}) {
+  const { segs, act, head } = pose(anim, p);
+  const X = (q) => q[0].toFixed(3), Y = (q) => (1.95 - q[1]).toFixed(3);
+  const ln = (s, c, w) => `<line x1="${X(s[0])}" y1="${Y(s[0])}" x2="${X(s[1])}" y2="${Y(s[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  return `<svg viewBox="-1.05 -0.05 2.1 2.1" aria-hidden="true">${fondo ? `<line x1="-1" y1="1.95" x2="1" y2="1.95" stroke="currentColor" stroke-opacity=".12" stroke-width=".02"/>` : ""}
+    ${segs.map(s => ln(s, "currentColor", 0.085)).join("")}${act.map(s => ln(s, "#ff4d2e", 0.095)).join("")}
+    <circle cx="${X(head)}" cy="${Y(head)}" r=".11" fill="currentColor"/></svg>`;
+}
+// Vídeos renderizados en Blender (animacion/). Si aún no existen, se usa la figura animada.
+const TEMA = () => ((document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark" ? "oscuro" : "claro");
+const vid = (e) => `<span class="media"><video class="vid" data-fb="${e.anim}" src="media/${e.id}-${TEMA()}.mp4" poster="media/${e.id}-${TEMA()}.jpg" autoplay muted loop playsinline preload="auto"></video></span>`;
+const img = (e) => `<img data-fb="${e.anim}" src="media/${e.id}-${TEMA()}.jpg" alt="" loading="lazy" decoding="async">`;
+function respaldo(root = document) {
+  root.querySelectorAll("video[data-fb]").forEach(v => v.addEventListener("error", () => {
+    const s = document.createElement("span"); s.dataset.anim = v.dataset.fb; s.innerHTML = figura(v.dataset.fb, 0.5);
+    v.replaceWith(s); animados.push({ el: s, anim: s.dataset.anim });
+  }, { once: true }));
+  root.querySelectorAll("img[data-fb]").forEach(i => i.addEventListener("error", () => { i.outerHTML = figura(i.dataset.fb, 0.75); }, { once: true }));
+}
+// Animación solo de las figuras grandes que están en pantalla.
+let animados = [];
+function animar() {
+  const t = performance.now() / 1000;
+  for (const a of animados) { const p = (1 - Math.cos(2 * Math.PI * t / 3.2)) / 2; a.el.innerHTML = figura(a.anim, p); }
+  requestAnimationFrame(animar);
+}
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(animar);
+
+// ---------- Vistas ----------
+const I = {
+  play: `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>`,
+  chev: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>`,
+  back: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>`,
+  check: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>`,
+  cam: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+  fire: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#ff4d2e"><path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S9 11 11 11c0-4 1-9 1-9z"/></svg>`,
+};
+const coachBadge = (e) => e.coach ? `<span class="badge${e.beta ? " beta" : ""}">${e.beta ? "Coach beta" : "Coach"}</span>` : "";
+const fila = (e) => `<a class="item" href="#ej-${e.id}"><span class="thumb">${img(e)}</span>
+  <span><b>${esc(e.nombre)}${coachBadge(e)}</b><small>${esc(e.series)} · ${e.min} min</small></span>
+  <span class="go ${hechoHoy(e.id) ? "done" : ""}">${hechoHoy(e.id) ? I.check : I.chev}</span></a>`;
+
+function vHoy() {
+  const plan = PLAN.map(id => EJ.find(e => e.id === id));
+  const pend = plan.filter(e => !hechoHoy(e.id)), sig = pend[0] || plan[0];
+  const min = plan.reduce((s, e) => s + e.min, 0), r = racha();
+  return `<div class="top"><span class="logo">arco<i>.</i></span><span class="chip">${I.fire} ${r} ${r === 1 ? "día" : "días"}</span></div>
+    <h1 class="h-xl">${pend.length ? `Hoy, ${plan.length} ejercicios.` : "Hecho por hoy."}</h1>
+    <p class="sub">${pend.length ? `${min} minutos · te quedan ${pend.length}` : "Mañana, más. Tu racha sigue viva."}</p>
+    <a class="hero with-text" href="#ej-${sig.id}" style="color:var(--ink)">${vid(sig)}
+      <span class="over"><span><span class="chip" style="background:var(--bg)">${pend.length ? "Siguiente" : "Repasar"}</span><h2 style="margin-top:10px">${esc(sig.nombre)}</h2><p>${esc(sig.series)} · ${sig.min} min</p></span><span class="play">${I.play}</span></span></a>
+    <div class="sec"><h3>Tu plan</h3><span>${plan.length - pend.length}/${plan.length}</span></div>
+    <div class="list">${plan.map(fila).join("")}</div>
+    ${st.pro ? "" : `<button class="probanner" data-pro><span class="play" style="width:48px;height:48px">${I.cam}</span><span><b>Que alguien te corrija</b><small>La cámara te ve y te avisa por voz. Arco Pro.</small></span></button>`}`;
+}
+
+let filtro = "Todo";
+function vEjercicios() {
+  const zonas = ["Todo", ...new Set(EJ.map(e => e.zona))];
+  const lista = EJ.filter(e => filtro === "Todo" || e.zona === filtro);
+  return `<div class="top"><span class="logo">arco<i>.</i></span></div>
+    <h1 class="h-xl">Ejercicios</h1><p class="sub">Gratis, siempre. Con el coach, además te corrige.</p>
+    <div class="chips">${zonas.map(z => `<button data-z="${esc(z)}" class="${z === filtro ? "on" : ""}">${esc(z)}</button>`).join("")}</div>
+    <div class="grid">${lista.map(e => `<a class="card" href="#ej-${e.id}"><span class="thumb">${img(e)}</span>
+      <b>${esc(e.nombre)}</b><small>${esc(e.zona)} · ${e.min} min${e.coach ? " · Coach" : ""}</small></a>`).join("")}</div>
+    <p class="note">Contenido de ejemplo. Los vídeos y textos definitivos los grabará vuestro fisio.</p>`;
+}
+
+function vDetalle(e) {
+  return `<a class="back" href="#ejercicios">${I.back} Ejercicios</a>
+    <div class="hero" style="margin-top:6px">${vid(e)}</div>
+    <h1 class="h-xl" style="font-size:36px">${esc(e.nombre)}</h1>
+    <div class="meta"><span class="chip">${esc(e.zona)}</span><span class="chip">${esc(e.series)}</span><span class="chip">${esc(e.nivel)}</span>${e.coach ? `<span class="chip acc">Coach${e.beta ? " beta" : ""}</span>` : ""}</div>
+    <div class="sec"><h3>Cómo se hace</h3></div><ol class="steps">${e.pasos.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+    <div class="sec"><h3>Errores típicos</h3></div><ul class="warnlist">${e.errores.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+    ${e.beta ? `<p class="note">El coach de este ejercicio está en pruebas y todavía falla a menudo.</p>` : ""}
+    <div class="cta">
+      ${e.coach ? `<button class="btn acc" data-coach="${e.id}">${I.cam} Hacerlo con el coach${st.pro ? "" : " · Pro"}</button>` : ""}
+      <button class="btn ${e.coach ? "soft" : "ink"}" data-hecho="${e.id}">${hechoHoy(e.id) ? I.check + " Hecho hoy" : "Marcar como hecho"}</button>
+    </div>`;
+}
+
+function vProgreso() {
+  const ses = Fichas.load().sesiones.filter(s => s.pacienteId === YO).sort((a, b) => b.creado.localeCompare(a.creado));
+  const perfectas = ses.reduce((s, x) => s + x.buenas, 0), total = ses.reduce((s, x) => s + x.total, 0);
+  const d = diasActivos(), dias = [];
+  for (let i = 6; i >= 0; i--) { const t = new Date(); t.setDate(t.getDate() - i); dias.push(t); }
+  const porDia = (t) => (st.hechos[fechaLocal(t)] || []).length + ses.filter(s => s.fecha === fechaLocal(t)).length;
+  const mx = Math.max(1, ...dias.map(porDia));
+  return `<div class="top"><span class="logo">arco<i>.</i></span></div>
+    <h1 class="h-xl">Progreso</h1><p class="sub">${ses.length ? `Has hecho ${ses.length} ${ses.length === 1 ? "sesión" : "sesiones"} con el coach.` : "Aquí verás tu evolución."}</p>
+    <div class="stats"><div class="stat"><b>${racha()}</b><small>días seguidos</small></div><div class="stat"><b>${perfectas}</b><small>repeticiones perfectas</small></div><div class="stat"><b>${total ? Math.round(100 * perfectas / total) : 0}%</b><small>técnica</small></div></div>
+    <div class="sec"><h3>Esta semana</h3><span>${dias.filter(t => d.has(fechaLocal(t))).length}/7 días</span></div>
+    <div class="week">${dias.map(t => `<div><i class="${porDia(t) ? "f" : ""}" style="height:${Math.max(6, 90 * porDia(t) / mx)}px"></i>${t.toLocaleDateString("es-ES", { weekday: "narrow" })}</div>`).join("")}</div>
+    <div class="sec"><h3>Sesiones con el coach</h3></div>
+    ${ses.length ? `<div class="list">${ses.slice(0, 20).map(s => { const e = EJ.find(x => x.coach === s.ejercicio);
+      return `<div class="item"><span class="thumb">${e ? img(e) : figura("squat", 0.75)}</span><span><b>${esc(s.nombre)}</b><small>${new Date(s.creado).toLocaleDateString("es-ES", { day: "numeric", month: "short" })} · máx. ${s.reps.length ? Math.max(...s.reps.map(r => r.pico)).toFixed(0) : "–"}°</small></span><span class="go" style="font-weight:700;color:var(--ink)">${s.buenas}/${s.total}</span></div>`; }).join("")}</div>`
+      : `<p class="sub">${st.pro ? "Haz tu primer ejercicio con el coach." : "Con Arco Pro, cada sesión con el coach queda aquí."}</p>`}`;
+}
+
+// ---------- Router ----------
+function render() {
+  const h = location.hash.slice(1) || "hoy";
+  const e = h.startsWith("ej-") ? EJ.find(x => x.id === h.slice(3)) : null;
+  $("app").innerHTML = e ? vDetalle(e) : h === "ejercicios" ? vEjercicios() : h === "progreso" ? vProgreso() : vHoy();
+  const tab = e ? "ejercicios" : ["ejercicios", "progreso"].includes(h) ? h : "hoy";
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.t === tab));
+  animados = [...document.querySelectorAll("[data-anim]")].map(el => ({ el, anim: el.dataset.anim }));
+  respaldo($("app"));
+  document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { filtro = b.dataset.z; render(); });
+  document.querySelectorAll("[data-pro]").forEach(b => b.onclick = abrirPro);
+  document.querySelectorAll("[data-hecho]").forEach(b => b.onclick = () => { marcar(b.dataset.hecho); render(); });
+  document.querySelectorAll("[data-coach]").forEach(b => b.onclick = () => st.pro ? abrirCoach(EJ.find(x => x.id === b.dataset.coach)) : abrirPro());
+}
+addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+
+// ---------- Pro ----------
+function abrirPro() { $("pro").classList.add("open"); }
+$("proNo").onclick = () => $("pro").classList.remove("open");
+$("pro").onclick = (ev) => { if (ev.target === $("pro")) $("pro").classList.remove("open"); };
+$("proYes").onclick = () => { st.pro = true; guardar(); $("pro").classList.remove("open"); render(); };
+
+// ---------- Voz ----------
+let voz = null;
+const elegirVoz = () => { const vs = speechSynthesis.getVoices(); voz = vs.find(v => v.lang === "es-ES") || vs.find(v => v.lang.startsWith("es")) || null; };
+if ("speechSynthesis" in window) { elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; }
+function hablar(t, corta = true) {
+  if (!("speechSynthesis" in window)) return;
+  if (corta) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = "es-ES"; if (voz) u.voice = voz; u.rate = 1.05;
+  speechSynthesis.speak(u);
+}
+
+// ---------- Coach ----------
+const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+let landmarker = null, Pose = null, dibujo = null;
+let cEj = null, cEx = null, lado = "r", objetivo = 10, modo = null, sesion = null, reps = [], cuenta = 0, nearHist = [], ladoFijo = null;
+let depth = 0, ratio = null, lastT = -1, wake = null, avisoColoc = 0, cueColoc = false, cueTimer = 0, corriendo = false;
+const LADO_TXT = { l: "izquierdo", r: "derecho" }, LADO_FICHA = { l: "izq", r: "der" };
+
+function cue(t, k = "") { $("cue").textContent = t; $("cue").className = "cue " + k; }
+function cueBreve(t, k) { cue(t, k); clearTimeout(cueTimer); cueTimer = setTimeout(() => modo && cue(""), 2200); }
+function anillo(n) {
+  $("cCount").textContent = n;
+  $("ringArc").style.strokeDashoffset = 326.7 * (1 - Math.min(1, n / objetivo));
+}
+const ladoActual = () => cEx.vista === "front" ? lado : ladoFijo;
+function referencia(l) {
+  const r = l && Fichas.referencia(YO, cEj.coach, l);
+  return r ? { ref: r.ref, fisio: true } : { ref: C.referenciaEstandar(cEx), fisio: false };
+}
+
+function abrirCoach(e) {
+  cEj = e; cEx = C.EJERCICIOS[e.coach]; modo = null; reps = [];
+  $("cTitle").textContent = e.nombre; $("coach").classList.add("open"); $("ring").hidden = true; cue("");
+  document.body.style.overflow = "hidden";
+  panelInicio();
+  encenderCamara();
+}
+function cerrarCoach() {
+  modo = null; sesion = null; cuenta = 0; $("big").textContent = "";
+  $("coach").classList.remove("open"); document.body.style.overflow = "";
+  if (video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+  try { wake?.release(); } catch {} wake = null;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  render();
+}
+$("cClose").onclick = cerrarCoach;
+
+function iconoColocacion() {
+  // El móvil apoyado y la persona a 2–3 m, de perfil o de frente.
+  const fig = figura(cEx.vista === "sag" ? "squat" : "shAbd", 0.15, { fondo: false }).replace("<svg ", '<svg x="34" y="8" width="58" height="80" ');
+  return `<svg viewBox="0 0 96 96"><rect x="8" y="40" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <path d="M18 49h14" stroke="#ff4d2e" stroke-width="2.5" stroke-dasharray="3 3"/>${fig}</svg>`;
+}
+function panelInicio() {
+  const front = cEx.vista === "front";
+  const { fisio } = referencia(front ? lado : "l");
+  const p = $("cPanel"); p.hidden = false;
+  p.innerHTML = `<h2>Colócate ${esc(cEx.colocacion)}</h2>
+    <div class="place">${iconoColocacion()}<span class="sub" style="margin:0">Apoya el móvil a la altura de la cadera y aléjate 2–3 metros, hasta verte entero. ${front ? "Mira a la cámara." : "Pon de lado a la cámara la pierna que vas a trabajar."}</span></div>
+    ${front ? `<div class="seg"><button data-l="r" class="${lado === "r" ? "on" : ""}">Derecho</button><button data-l="l" class="${lado === "l" ? "on" : ""}">Izquierdo</button></div>` : ""}
+    <div class="stepper"><button id="menos" aria-label="Menos">−</button><span><b id="objN">${objetivo}</b> repeticiones perfectas</span><button id="mas" aria-label="Más">+</button></div>
+    <button class="btn acc" id="cGo">Empezar</button>
+    <p class="note">${fisio ? "Usando la referencia que grabó tu fisio." : "Usando el objetivo estándar."} La voz sale por tus cascos si los llevas puestos.</p>
+    <button class="link" id="cRef">Modo fisio: grabar una referencia personal</button>`;
+  p.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lado = b.dataset.l; panelInicio(); });
+  $("menos").onclick = () => { objetivo = Math.max(1, objetivo - 1); $("objN").textContent = objetivo; };
+  $("mas").onclick = () => { objetivo = Math.min(30, objetivo + 1); $("objN").textContent = objetivo; };
+  $("cGo").onclick = () => empezar("go");
+  $("cRef").onclick = () => empezar("ref");
+}
+
+async function encenderCamara() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 1280, height: 720 }, audio: false });
+    video.srcObject = stream; await video.play();
+    video.classList.add("mirror"); canvas.classList.add("mirror");
+  } catch (err) { cue("No se pudo abrir la cámara: " + err.message, "bad"); return; }
+  if (!landmarker) {
+    $("cLoading").hidden = false;
+    const V = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    const fs = await V.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    const op = (delegate) => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task", delegate }, runningMode: "VIDEO", numPoses: 1 });
+    try { landmarker = await V.PoseLandmarker.createFromOptions(fs, op("GPU")); } catch { landmarker = await V.PoseLandmarker.createFromOptions(fs, op("CPU")); }
+    Pose = V.PoseLandmarker; dibujo = new V.DrawingUtils(ctx);
+    $("cLoading").hidden = true;
+  }
+  if (!corriendo) { corriendo = true; requestAnimationFrame(bucle); }
+}
+
+async function empezar(m) {
+  modo = m; reps = []; nearHist = []; ladoFijo = null; sesion = null;
+  $("cPanel").hidden = true; $("ring").hidden = false;
+  $("cOf").textContent = m === "ref" ? "referencia" : `de ${objetivo}`; anillo(0);
+  if (m === "ref") $("ringArc").style.strokeDashoffset = 326.7;
+  try { wake = await navigator.wakeLock?.request("screen"); } catch {}
+  hablar(m === "ref" ? `Modo fisio. Colócate ${cEx.colocacion} y haz tres repeticiones bien hechas.` : `Colócate ${cEx.colocacion}. Empezamos en cinco segundos.`);
+  cuenta = performance.now() + 5000;
+}
+
+function crearSesion() {
+  let ref = null;
+  if (modo === "go") ref = referencia(ladoActual()).ref;
+  sesion = new C.Sesion(cEx, ref, {
+    rep: (x) => {
+      reps.push(x);
+      if (modo === "ref") { $("cCount").textContent = reps.length; hablar(String(reps.length)); if (reps.length >= 3) { hablar("Referencia lista.", false); terminar(); } return; }
+      const buenas = reps.filter(r => r.ok).length; anillo(buenas);
+      if (x.ok) { hablar(String(buenas)); cueBreve("Perfecta", "ok"); }
+      else {
+        const dichos = cEx.secundarios.filter(s => x.avisado.includes(s.k)).map(s => s.msg);
+        const f = x.fallos.find(ff => !dichos.includes(ff.msg));
+        if (f) hablar(f.msg);
+        cueBreve((f ?? x.fallos[0]).msg, "bad");
+      }
+      if (buenas >= objetivo) { hablar("Serie completada. ¡Muy bien!", false); terminar(); }
+    },
+    aviso: (msg) => { hablar(msg); cueBreve(msg, "bad"); },
+  });
+  hablar("¡Vamos!", false); cue("");
+}
+
+function terminar() {
+  const m = modo; modo = null; sesion = null; cuenta = 0; $("big").textContent = ""; cue("");
+  try { wake?.release(); } catch {} wake = null;
+  const l = ladoActual(), p = $("cPanel"); p.hidden = false; $("ring").hidden = true;
+  if (m === "ref") {
+    const ref = l ? C.crearReferencia(reps.map(r => r.rasgos), cEx) : null;
+    if (!ref) { p.innerHTML = `<h2>Faltan repeticiones</h2><p class="sub">Se necesitan al menos 2.</p><button class="btn acc" id="again">Repetir</button>`; $("again").onclick = panelInicio; return; }
+    Fichas.guardarReferencia(YO, cEj.coach, l, ref);
+    p.innerHTML = `<h2>Referencia guardada</h2><p class="sub">A partir de ahora el coach te compara con estas ${ref.n} repeticiones (lado ${LADO_TXT[l]}).</p><button class="btn acc" id="again">Hacer el ejercicio</button>`;
+    $("again").onclick = panelInicio; return;
+  }
+  if (!reps.length) { p.innerHTML = `<h2>No te he visto</h2><p class="sub">No he detectado ninguna repetición. Comprueba que se te ve entero.</p><button class="btn acc" id="again">Volver a intentarlo</button>`; $("again").onclick = panelInicio; return; }
+  const buenas = reps.filter(r => r.ok).length, cnt = {};
+  for (const r of reps) for (const f of r.fallos) cnt[f.msg] = (cnt[f.msg] || 0) + 1;
+  const pico = Math.max(...reps.map(r => r.rasgos.pico));
+  Fichas.addSesion({ pacienteId: YO, ejercicio: cEj.coach, nombre: cEj.nombre, lado: LADO_FICHA[l] || "", version: C.VERSION, objetivo, total: reps.length, buenas, correcciones: cnt,
+    reps: reps.map(r => ({ pico: +r.rasgos.pico.toFixed(1), dur: +r.rasgos.dur.toFixed(2), ok: r.ok, fallos: r.fallos.map(f => f.tipo) })) });
+  marcar(cEj.id);
+  p.innerHTML = `<h2>${buenas >= objetivo ? "Serie completada" : "Sesión guardada"}</h2>
+    <p class="result">${buenas}<small> de ${reps.length} perfectas</small></p>
+    <div class="dots">${reps.map(r => `<i class="${r.ok ? "" : "no"}" title="${r.ok ? "Bien" : esc(r.fallos[0]?.msg)}"></i>`).join("")}</div>
+    ${Object.keys(cnt).length ? `<ul class="fixes">${Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<li><span>${esc(m)}</span><b>${n}</b></li>`).join("")}</ul>` : `<p class="sub">Ni una corrección. Técnica impecable.</p>`}
+    <p class="note">${esc(cEx.ficha)} máxima: ${pico.toFixed(0)}° (${esc(cEx.error)})</p>
+    <button class="btn acc" id="fin">Listo</button><button class="btn soft" id="again" style="margin-top:10px">Otra serie</button>`;
+  $("fin").onclick = cerrarCoach; $("again").onclick = panelInicio;
+}
+
+function bucle() {
+  requestAnimationFrame(bucle);
+  if (!$("coach").classList.contains("open") || !landmarker || video.readyState < 2 || video.currentTime === lastT) return;
+  lastT = video.currentTime;
+  const W = video.videoWidth, H = video.videoHeight;
+  if (canvas.width !== W) { canvas.width = W; canvas.height = H; }
+  const now = performance.now();
+  const res = landmarker.detectForVideo(video, now);
+  ctx.clearRect(0, 0, W, H);
+  if (cuenta) { const s = Math.ceil((cuenta - now) / 1000); $("big").textContent = s > 0 && s <= 3 ? s : ""; }
+  const lm = res.landmarks?.[0], wl = res.worldLandmarks?.[0];
+  if (!lm) { if (modo) { cue("No te veo: aléjate un poco", "bad"); cueColoc = true; } return; }
+  dibujo.drawConnectors(lm, Pose.POSE_CONNECTIONS, { color: "rgba(255,255,255,.85)", lineWidth: 5 });
+  dibujo.drawLandmarks(lm, { color: "#ff4d2e", radius: 4 });
+  const g = M.esqueleto(i => ({ x: lm[i].x * W, y: lm[i].y * H, v: lm[i].visibility ?? 1 }));
+  if (wl) depth += 0.2 * (M.difProfundidad(i => wl[i].z) - depth);
+  const r = M.ratioAnchura(g); ratio = ratio === null ? r : ratio + 0.15 * (r - ratio);
+  const col = M.colocado(cEx.vista, ratio);
+  if (!modo) return;
+  if (!col) {
+    const t = cEx.vista === "sag" ? (ratio >= M.FRENTE_MIN ? "Gírate de lado" : "Gira un poco más, de perfil") : (ratio <= M.PERFIL_MAX ? "Ponte de frente" : "Gira un poco, de frente");
+    cue(t, "bad"); cueColoc = true;
+    if (now - avisoColoc > 6000) { hablar(t); avisoColoc = now; }
+  } else if (cueColoc) { cue(""); cueColoc = false; }
+  if (cuenta) {
+    if (col) nearHist.push(depth < 0 ? "l" : "r");
+    if (now < cuenta) return;
+    if (!col) { cuenta = now + 1500; return; }
+    if (cEx.vista === "sag") ladoFijo = nearHist.filter(x => x === "l").length > nearHist.length / 2 ? "l" : "r";
+    cuenta = 0; $("big").textContent = ""; crearSesion(); return;
+  }
+  sesion?.push(now / 1000, M.medir(g, cEx.vista, ladoActual()), col);
+}
+
+// ---------- Bienvenida (solo la primera vez) ----------
+if (!st.visto) {
+  const e = EJ[0], d = document.createElement("div");
+  d.className = "intro";
+  d.innerHTML = `<span class="logo">arco<i>.</i></span>
+    <div class="stagebox">${vid(e)}</div>
+    <h1>Tu fisio te ve.<br>Aunque no esté.</h1>
+    <p>Ejercicios guiados gratis. Y un coach que mira cómo te mueves y te corrige por voz.</p>
+    <button class="btn acc" id="introGo">Empezar</button>`;
+  document.body.append(d); respaldo(d);
+  $("introGo").onclick = () => { st.visto = true; guardar(); d.remove(); };
+}
+
+render();
+}
+</script>
+</body>
+</html>
