@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Arco">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Arco</title>
@@ -149,6 +153,19 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
 .consent{display:flex;gap:12px;align-items:flex-start;margin:16px 0 0;font-size:14px;color:var(--mut);line-height:1.45}
 .consent input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--acc)}
 .seg3{grid-template-columns:repeat(3,1fr)}
+.dolor{background:var(--soft);border-radius:24px;padding:18px;margin:20px 0 4px;display:flex;flex-direction:column;gap:10px}
+.dolor b{font:800 19px/1.2 Archivo,sans-serif}.dolor small{color:var(--mut);font-size:13px;margin-top:-6px}
+.dolor .aviso{margin:0;color:var(--acc);font-size:14px;font-weight:600}
+.dolor textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg);color:var(--ink);font:16px Inter,sans-serif;resize:vertical}
+.dolor .btn[disabled]{opacity:.4}.dolor .link{align-self:flex-start;margin:0}
+.eva{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.eva button{height:44px;border-radius:10px;background:var(--bg);font-weight:700;font-size:15px}
+.eva button.on{background:var(--acc);color:#fff}
+.week.dol{grid-template-columns:repeat(14,1fr);gap:4px}.week.dol b{font-size:11px;color:var(--ink)}
+.week i.alto{background:var(--acc)}.week.dol i.f{background:var(--mut)}
+.perfil{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+.perfil button{min-height:60px;border-radius:18px;background:var(--soft);font-weight:600;font-size:17px;text-align:left;padding:0 20px}
+.perfil button:active{background:var(--acc);color:#fff}
 .lab{font-weight:700;margin:14px 0 0}
 .intro{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 22px);max-width:480px;margin:0 auto}
 .intro .stagebox{position:relative;flex:1;min-height:0;border-radius:32px;background:var(--soft);overflow:hidden;margin:14px 0 22px}
@@ -228,7 +245,7 @@ const miPlan = () => clin
 // ---------- Estado local ----------
 const KEY = "arco-v1";
 const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
-st.hechos ||= {};
+st.hechos ||= {}; st.dolor ||= {};
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 const hoy = () => Fichas.today();
 const hechoHoy = (id) => (st.hechos[hoy()] || []).includes(id);
@@ -349,10 +366,36 @@ function vHoy() {
     ${clin?.mensaje ? `<div class="nota-fisio"><small>${esc(clin.fisio)} te dice</small>${esc(clin.mensaje)}</div>` : ""}
     <a class="hero with-text" href="#ej-${sig.id}" style="color:var(--ink)">${vid(sig)}
       <span class="over"><span><span class="chip" style="background:var(--bg)">${pend.length ? "Siguiente" : "Repasar"}</span><h2 style="margin-top:10px">${esc(sig.nombre)}</h2><p>${esc(sig.series)} · ${sig.min} min</p></span><span class="play">${I.play}</span></span></a>
+    ${pend.length ? "" : tarjetaDolor()}
     <div class="sec"><h3>Tu plan</h3><span>${plan.length - pend.length}/${plan.length}</span></div>
     <div class="list">${plan.map(fila).join("")}</div>
     ${esPro() ? "" : `<button class="probanner" data-pro><span class="play" style="width:48px;height:48px">${I.cam}</span><span><b>Que alguien te corrija</b><small>La cámara te ve y te avisa por voz. Arco Pro.</small></span></button>`}
     ${clin ? "" : `<button class="link" data-codigo>¿Te ha dado un código tu fisio?</button>`}`;
+}
+
+// ---------- Dolor del día (0–10): al acabar el plan; si hay fisio, le llega con el comentario ----------
+let dolorSel = null;
+function tarjetaDolor() {
+  const d = st.dolor[hoy()];
+  if (d) return `<div class="dolor"><b>Dolor de hoy: ${d.n}/10</b>${d.nota ? `<small>«${esc(d.nota)}»</small>` : ""}
+    ${d.n >= 7 ? `<p class="aviso">Es un dolor alto. Para los ejercicios que lo provoquen y consúltalo con tu fisio.</p>` : ""}<button class="link" id="dolorOtra">Cambiar</button></div>`;
+  return `<div class="dolor"><b>¿Cuánto te ha dolido hoy?</b><small>0 = nada · 10 = el peor dolor imaginable</small>
+    <div class="eva">${[...Array(11)].map((_, n) => `<button data-dol="${n}" class="${n === dolorSel ? "on" : ""}" aria-label="Dolor ${n}">${n}</button>`).join("")}</div>
+    ${clin ? `<textarea id="dolorNota" maxlength="280" placeholder="Comentario para ${esc(clin.fisio)} (opcional)"></textarea>` : ""}
+    <button class="btn ink" id="dolorOk" ${dolorSel === null ? "disabled" : ""}>Guardar</button></div>`;
+}
+function enlazarDolor() {
+  document.querySelectorAll("[data-dol]").forEach(b => b.onclick = () => {
+    dolorSel = +b.dataset.dol;
+    document.querySelectorAll("[data-dol]").forEach(x => x.classList.toggle("on", x === b)); $("dolorOk").disabled = false;
+  });
+  if ($("dolorOk")) $("dolorOk").onclick = () => {
+    const nota = $("dolorNota")?.value.trim() || "";
+    st.dolor[hoy()] = { n: dolorSel, nota }; guardar();
+    N.paciente.registrar({ fecha: hoy(), ejercicio: "dia", tipo: "dolor", datos: { dolor: dolorSel, nota } });
+    dolorSel = null; render();
+  };
+  if ($("dolorOtra")) $("dolorOtra").onclick = () => { dolorSel = st.dolor[hoy()].n; delete st.dolor[hoy()]; guardar(); render(); };
 }
 
 let filtro = "Todo";
@@ -393,6 +436,10 @@ function vProgreso() {
     <div class="stats"><div class="stat"><b>${racha()}</b><small>${racha() === 1 ? "día seguido" : "días seguidos"}</small></div><div class="stat"><b>${perfectas}</b><small>repeticiones perfectas</small></div><div class="stat"><b>${total ? Math.round(100 * perfectas / total) : 0}%</b><small>técnica</small></div></div>
     <div class="sec"><h3>Esta semana</h3><span>${dias.filter(t => d.has(fechaLocal(t))).length}/7 días</span></div>
     <div class="week">${dias.map(t => `<div><i class="${porDia(t) ? "f" : ""}" style="height:${Math.max(6, 90 * porDia(t) / mx)}px"></i>${t.toLocaleDateString("es-ES", { weekday: "narrow" })}</div>`).join("")}</div>
+    ${Object.keys(st.dolor).length ? (() => { const d14 = [...Array(14)].map((_, i) => { const t = new Date(); t.setDate(t.getDate() - 13 + i); return t; });
+      return `<div class="sec"><h3>Dolor</h3><span>últimas 2 semanas</span></div>
+      <div class="week dol">${d14.map(t => { const x = st.dolor[fechaLocal(t)];
+        return `<div>${x ? `<b>${x.n}</b>` : ""}<i class="${x ? (x.n >= 7 ? "alto" : "f") : ""}" style="height:${x ? Math.max(6, 8 * x.n) : 6}px"></i>${t.toLocaleDateString("es-ES", { weekday: "narrow" })}</div>`; }).join("")}</div>`; })() : ""}
     <div class="sec"><h3>Sesiones con el coach</h3></div>
     ${ses.length ? `<div class="list">${ses.slice(0, 20).map(s => { const e = EJ.find(x => x.coach === s.ejercicio);
       return `<div class="item"><span class="thumb">${e ? img(e) : figura("squat", 0.75)}</span><span><b>${esc(s.nombre)}</b><small>${new Date(s.creado).toLocaleDateString("es-ES", { day: "numeric", month: "short" })} · máx. ${s.reps.length ? Math.max(...s.reps.map(r => r.pico)).toFixed(0) : "–"}°</small></span><span class="go" style="font-weight:700;color:var(--ink)">${s.buenas}/${s.total}</span></div>`; }).join("")}</div>`
@@ -415,6 +462,7 @@ function render() {
   document.querySelectorAll("[data-pro]").forEach(b => b.onclick = abrirPro);
   document.querySelectorAll("[data-hecho]").forEach(b => b.onclick = () => { marcar(b.dataset.hecho); render(); });
   document.querySelectorAll("[data-codigo]").forEach(b => b.onclick = () => abrirCodigo(""));
+  enlazarDolor();
   if ($("desvincular")) $("desvincular").onclick = async () => { await N.paciente.desvincular(); clin = null; render(); };
   document.querySelectorAll("[data-coach]").forEach(b => b.onclick = () => esPro() ? abrirCoach(EJ.find(x => x.id === b.dataset.coach)) : abrirPro());
 }
@@ -645,10 +693,23 @@ if (!st.visto) {
     <p>Ejercicios guiados gratis. Y un coach que mira cómo te mueves y te corrige por voz.</p>
     <button class="btn acc" id="introGo">Empezar</button>`;
   document.body.append(d); respaldo(d);
-  $("introGo").onclick = () => { st.visto = true; guardar(); d.remove(); };
+  // Segundo paso: cómo está la persona → nivel de exigencia del coach (si luego se vincula a un fisio, manda el fisio).
+  const PERFIL = [["lesion", "Me recupero de una lesión u operación", "suave"], ["mayor", "Tengo más de 65 años", "suave"],
+                  ["deporte", "Entreno y quiero afinar la técnica", "estricto"], ["nada", "Nada de esto", "normal"]];
+  $("introGo").onclick = () => {
+    d.innerHTML = `<span class="logo">arco<i>.</i></span>
+      <h1 style="margin-top:28px">¿Cómo estás?</h1>
+      <p>Así ajustamos cuánto te exige el coach. Puedes cambiarlo cuando quieras.</p>
+      <div class="perfil">${PERFIL.map(([k, t]) => `<button data-pf="${k}">${t}</button>`).join("")}</div>`;
+    d.querySelectorAll("[data-pf]").forEach(b => b.onclick = () => {
+      const [k, , nivel] = PERFIL.find(x => x[0] === b.dataset.pf);
+      st.perfil = k; st.nivel = nivel; st.visto = true; guardar(); d.remove(); render();
+    });
+  };
 }
 
 render();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
 </body>

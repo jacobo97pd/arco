@@ -5,7 +5,7 @@
 import CONFIG from "./config.js";
 
 export const MODO = CONFIG.supabaseUrl && CONFIG.supabaseKey ? "nube" : "demo";
-const SUPABASE = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
+const SUPABASE = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
 
 export const fechaLocal = (dt = new Date()) =>
   `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
@@ -207,9 +207,9 @@ export const fisio = {
     const d = demo();
     d.fisio ||= { id: "demo", nombre: "Fisio de ejemplo", clinica: "Clínica de ejemplo" };
     const casos = [
-      { nombre: "Ejemplo · Prótesis de rodilla", nivel: "suave", plan: ["sentadilla", "puente", "talones"], constancia: 0.9, tecnica: 0.7 },
-      { nombre: "Ejemplo · Hombro doloroso", nivel: "normal", plan: ["abd-hombro"], constancia: 0.55, tecnica: 0.6 },
-      { nombre: "Ejemplo · Esguince de tobillo", nivel: "normal", plan: ["talones", "sentadilla"], constancia: 0.25, tecnica: 0.8 },
+      { nombre: "Ejemplo · Prótesis de rodilla", nivel: "suave", plan: ["sentadilla", "puente", "talones"], constancia: 0.9, tecnica: 0.7, dolor: [6, 2] },
+      { nombre: "Ejemplo · Hombro doloroso", nivel: "normal", plan: ["abd-hombro"], constancia: 0.55, tecnica: 0.6, dolor: [4, 8], reciente: true, nota: "Hoy al subir el brazo me ha dado un pinchazo" },
+      { nombre: "Ejemplo · Esguince de tobillo", nivel: "normal", plan: ["talones", "sentadilla"], constancia: 0.25, tecnica: 0.8, dolor: [3, 1] },
     ];
     const COACH = { sentadilla: ["Baja un poco más", "Pecho más erguido"], "abd-hombro": ["Sube más el brazo", "No inclines el tronco"], talones: ["Sube más, de puntillas", "Rodillas estiradas"], puente: ["Sube más la cadera, hasta alinearla"] };
     const CLAVE = { sentadilla: "sentadilla", "abd-hombro": "abdHombro", talones: "talones", puente: "puente" };
@@ -219,7 +219,7 @@ export const fisio = {
         plan: k.plan.map(id => ({ id })), creado: new Date(Date.now() - 30 * 864e5).toISOString() };
       d.pacientes.push(p);
       for (let i = 20; i >= 0; i--) {
-        if (Math.random() > k.constancia) continue;
+        if (!(k.reciente && i <= 1) && Math.random() > k.constancia) continue;   // reciente: activo ayer y hoy, para que se vea la alerta de dolor
         const fecha = hace(i), prog = (20 - i) / 20;
         for (const id of k.plan) {
           const coach = COACH[id] && Math.random() < 0.6;
@@ -231,6 +231,9 @@ export const fisio = {
           }
           d.registros.push({ id: crypto.randomUUID(), paciente_id: p.id, fecha, ejercicio: id, tipo: coach ? "coach" : "hecho", datos, creado: new Date(fecha + "T18:00").toISOString() });
         }
+        const dol = Math.max(0, Math.min(10, Math.round(k.dolor[0] + (k.dolor[1] - k.dolor[0]) * prog + (Math.random() - 0.5) * 2)));
+        const nota = i === 1 && k.nota ? k.nota : "";
+        d.registros.push({ id: crypto.randomUUID(), paciente_id: p.id, fecha, ejercicio: "dia", tipo: "dolor", datos: { dolor: dol, nota }, creado: new Date(fecha + "T18:05").toISOString() });
       }
     }
     escribir(DK, d);

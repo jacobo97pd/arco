@@ -95,6 +95,8 @@ svg.ch{width:100%;height:160px;display:block}
 .chs figure{margin:0;background:var(--bg);border-radius:16px;padding:12px 14px}
 .chs figcaption{font-weight:700;font-size:14px}.chs figcaption small{color:var(--mut);font-weight:500}
 .vacio{color:var(--mut);padding:24px 0}
+.notas{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.notas small{display:block;color:var(--mut);font-size:12px}
 .auth{max-width:420px;margin:6vh auto}
 .auth form{display:flex;flex-direction:column;gap:12px;margin-top:20px}
 .msg{color:var(--acc);font-size:14px;min-height:1.4em}
@@ -126,16 +128,21 @@ const enlace = (p) => new URL("app.html#codigo-" + p.codigo, location.href).href
 // Resumen de un paciente: por día, si hizo todo el plan (c), parte (p) o nada.
 function resumen(p) {
   const plan = (p.plan || []).map(x => x.id), porDia = {};
-  for (const r of p.registros) (porDia[r.fecha] ||= new Set()).add(r.ejercicio);
+  const ejercicio = p.registros.filter(r => r.tipo !== "dolor");
+  for (const r of ejercicio) (porDia[r.fecha] ||= new Set()).add(r.ejercicio);
+  // Dolor: el último de cada día (si lo cambia, cuenta el último que envió)
+  const dd = {}; for (const r of p.registros) if (r.tipo === "dolor" && r.datos) dd[r.fecha] = { f: r.fecha, v: r.datos.dolor, nota: r.datos.nota || "" };
+  const dolores = Object.values(dd).sort((a, b) => a.f.localeCompare(b.f)), ultDolor = dolores.at(-1);
+  const dolorAlto = ultDolor && ultDolor.v >= 7 && ultDolor.f >= dia(3) ? ultDolor : null;
   const estado = (f) => { const s = porDia[f]; if (!s?.size) return ""; return plan.length && plan.every(id => s.has(id)) ? "c" : "p"; };
   let racha = 0; for (let i = estado(dia(0)) ? 0 : 1; estado(dia(i)); i++) racha++;
   const activos7 = [...Array(7)].filter((_, i) => estado(dia(i))).length;
-  const ultimo = p.registros.length ? p.registros.map(r => r.fecha).sort().at(-1) : null;
+  const ultimo = ejercicio.length ? ejercicio.map(r => r.fecha).sort().at(-1) : null;
   const sinHacer = ultimo ? Math.round((new Date(dia(0)) - new Date(ultimo)) / 864e5) : null;
   const coach = p.registros.filter(r => r.tipo === "coach" && r.datos);
   const tot = coach.reduce((s, r) => s + (r.datos.total || 0), 0), buenas = coach.reduce((s, r) => s + (r.datos.buenas || 0), 0);
-  const atencion = !p.vinculado ? "Sin vincular" : !p.plan?.length ? "Sin plan" : sinHacer === null ? "Aún no ha empezado" : sinHacer >= 3 ? `${sinHacer} días sin hacer` : "";
-  return { estado, racha, activos7, ultimo, sinHacer, coach, tecnica: tot ? Math.round(100 * buenas / tot) : null, atencion };
+  const atencion = dolorAlto ? `Dolor ${dolorAlto.v}/10 ${dolorAlto.f === dia(0) ? "hoy" : dolorAlto.f === dia(1) ? "ayer" : "hace " + Math.round((new Date(dia(0)) - new Date(dolorAlto.f)) / 864e5) + " días"}` : !p.vinculado ? "Sin vincular" : !p.plan?.length ? "Sin plan" : sinHacer === null ? "Aún no ha empezado" : sinHacer >= 3 ? `${sinHacer} días sin hacer` : "";
+  return { estado, racha, activos7, ultimo, sinHacer, coach, dolores, dolorAlto, tecnica: tot ? Math.round(100 * buenas / tot) : null, atencion };
 }
 
 async function cargar() {
@@ -212,6 +219,12 @@ function detalle(p, r) {
         return `<div class="${r.estado(f)} ${f === dia(0) ? "h" : ""}" title="${f}">${t.getDate()}</div>`; }).join("")}</div>
       <div class="ley"><span><i style="background:var(--acc)"></i>Todo el plan</span><span><i style="background:var(--mid)"></i>Parte</span><span><i style="background:var(--bg)"></i>Nada</span></div>
     </div>
+    ${r.dolores.length ? `<div class="card">
+      <h3>Dolor que anota cada día <small class="sub" style="font:500 13px Inter,sans-serif">0–10</small></h3>
+      ${r.dolorAlto ? `<p class="alerta" style="margin:0 0 10px;font-weight:700">Último dolor: ${r.dolorAlto.v}/10. Quizá convenga escribirle o bajar la exigencia.</p>` : ""}
+      <div class="chs"><figure>${graficaDolor(r.dolores)}</figure>
+      ${r.dolores.some(x => x.nota) ? `<figure><figcaption>Sus comentarios</figcaption><ul class="notas">${r.dolores.filter(x => x.nota).slice(-5).reverse().map(x => `<li><small>${x.f.slice(8, 10)}/${x.f.slice(5, 7)} · ${x.v}/10</small>${esc(x.nota)}</li>`).join("")}</ul></figure>` : ""}</div>
+    </div>` : ""}
     ${r.coach.length ? `<div class="card">
       <h3>Con el coach</h3>
       ${Object.keys(porEj).length ? `<div class="chs">${Object.entries(porEj).map(([id, pts]) => `<figure><figcaption>${esc(ej(id)?.nombre || id)} <small>· rango máximo por sesión, grados</small></figcaption>${grafica(pts)}</figure>`).join("")}</div>` : ""}
@@ -247,6 +260,18 @@ function grafica(pts) {
     ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="3.5" fill="${p.ok >= 0.67 ? "#16a34a" : "#ff4d2e"}"><title>${corto(p.f)}: ${p.v}°</title></circle>`).join("")}
     <text x="${L}" y="${H - 4}" font-size="10" fill="currentColor" fill-opacity=".55">${corto(pts[0].f)}</text>
     <text x="${W}" y="${H - 4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".55">${corto(pts.at(-1).f)}</text></svg>`;
+}
+
+// Dolor diario 0–10: barras por día, en coral las de 7 o más.
+function graficaDolor(ds) {
+  const W = 300, H = 130, L = 22, B = 20, T = 8, n = ds.length, bw = Math.min(16, (W - L) / n - 3);
+  const x = (i) => L + (W - L) * (i + 0.5) / n - bw / 2, y = (v) => T + (H - T - B) * (1 - v / 10);
+  const corto = (f) => f.slice(8, 10) + "/" + f.slice(5, 7);
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dolor diario, último ${ds.at(-1).v} de 10">
+    ${[0, 5, 10].map(v => `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".1"/><text x="${L - 6}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".55">${v}</text>`).join("")}
+    ${ds.map((d, i) => `<rect x="${x(i)}" y="${y(Math.max(d.v, 0.15))}" width="${bw}" height="${y(0) - y(Math.max(d.v, 0.15))}" rx="3" fill="${d.v >= 7 ? "#ff4d2e" : "currentColor"}" fill-opacity="${d.v >= 7 ? 1 : 0.35}"><title>${corto(d.f)}: ${d.v}/10</title></rect>`).join("")}
+    <text x="${L}" y="${H - 4}" font-size="10" fill="currentColor" fill-opacity=".55">${corto(ds[0].f)}</text>
+    <text x="${W}" y="${H - 4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".55">${corto(ds.at(-1).f)}</text></svg>`;
 }
 
 function enlazar() {
