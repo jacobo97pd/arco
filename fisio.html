@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arco · Clínica</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230b0b0c%27/%3E%3Ccircle cx=%2724%27 cy=%2724%27 r=%274%27 fill=%27%23ff4d2e%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b0b0c);--ink:light-dark(#0b0b0c,#f4f4f5);--mut:light-dark(#6e6e73,#9a9aa0);
+  --line:light-dark(#ececef,#232326);--soft:light-dark(#f5f5f7,#161618);--acc:#ff4d2e;--ok:#16a34a;--mid:light-dark(#ffc9bd,#6b2a1e)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:10px}
+a{color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;height:68px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.logo{font:900 26px/1 Archivo,sans-serif;letter-spacing:-.04em;text-decoration:none}
+.logo i{font-style:normal;color:var(--acc)}.logo small{font:600 14px Inter,sans-serif;color:var(--mut);letter-spacing:0;margin-left:8px}
+.who{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:14px;font-weight:700;background:var(--soft)}
+.btn.acc{background:var(--acc);color:#fff}.btn.ink{background:var(--ink);color:var(--bg)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.link{color:var(--mut);text-decoration:underline;font-size:14px;min-height:44px}
+.demo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border-radius:18px;padding:14px 18px;margin-bottom:24px;font-size:14px}
+.demo b{color:var(--acc)}
+.h1{font-size:clamp(32px,5vw,48px);font-weight:900;line-height:1.05}
+.sub{color:var(--mut);margin:6px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:24px 0}
+.kpi{background:var(--soft);border-radius:20px;padding:16px 18px}
+.kpi b{display:block;font:900 40px/1 Archivo,sans-serif}.kpi b.bad{color:var(--acc)}
+.kpi small{color:var(--mut);font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:960px){.cols{grid-template-columns:400px minmax(0,1fr)}.cols.solo{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.bar h2{font-size:22px;font-weight:800}
+.pl{list-style:none;margin:0;padding:0}
+.pl a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 12px;border-radius:16px;text-decoration:none;border-bottom:1px solid var(--line)}
+.pl a:hover{background:var(--soft)}.pl a.on{background:var(--soft);border-color:transparent}
+.pl b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl small{color:var(--mut);font-size:13px}
+.pl .st{font-size:13px;font-weight:700;text-align:right}
+.alerta{color:var(--acc)}.bien{color:var(--ok)}
+.dias{display:flex;gap:4px;align-items:center}
+.dias i{width:14px;height:14px;border-radius:4px;background:var(--line)}
+.dias i.p{background:var(--mid)}.dias i.c{background:var(--acc)}
+.card{background:var(--soft);border-radius:24px;padding:20px;margin-bottom:18px}
+.card h3{font-size:19px;font-weight:800;margin-bottom:10px}
+.share{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 20px;align-items:center}
+.code{font:900 clamp(34px,6vw,48px)/1 Archivo,sans-serif;letter-spacing:.12em}
+.share .acts{display:flex;flex-wrap:wrap;gap:8px}
+.url{font-size:13px;color:var(--mut);overflow-wrap:anywhere;grid-column:1/-1}
+.estado{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--bg)}
+.estado::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.estado.si::before{background:var(--ok)}
+.ejs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.ejs label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--bg);border-radius:14px;padding:10px 12px;border:2px solid transparent;cursor:pointer}
+.ejs label:has(input:checked){border-color:var(--acc)}
+.ejs input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.ejs input[type=text]{grid-column:2;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--soft);font-size:16px;width:100%}
+.ejs small{color:var(--mut);font-size:12px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-radius:14px;padding:4px;gap:4px;max-width:460px}
+.seg button{min-height:42px;border-radius:10px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--bg)}
+textarea,.in{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);font-size:16px}
+textarea{min-height:80px;resize:vertical}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:420px}
+.cal div{aspect-ratio:1;border-radius:8px;background:var(--bg);display:grid;place-items:center;font-size:12px;color:var(--mut)}
+.cal div.p{background:var(--mid);color:var(--ink)}.cal div.c{background:var(--acc);color:#fff;font-weight:700}
+.cal div.h{outline:2px solid var(--ink)}
+.cal .w{background:none;aspect-ratio:auto;font-weight:600}
+.ley{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}
+.ley span{display:inline-flex;align-items:center;gap:6px}.ley i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.big3{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.big3 div{background:var(--bg);border-radius:16px;padding:12px 14px}
+.big3 b{display:block;font:900 30px/1 Archivo,sans-serif}.big3 small{color:var(--mut);font-size:13px}
+.rows{display:flex;flex-direction:column;gap:8px}
+.rows div{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
+.rows .t{position:relative;background:var(--bg);border-radius:8px;overflow:hidden;padding:6px 10px}
+.rows .t i{position:absolute;inset:0 auto 0 0;background:var(--mid)}
+.rows .t span{position:relative}
+.rows b{text-align:right}
+svg.ch{width:100%;height:160px;display:block}
+.chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.chs figure{margin:0;background:var(--bg);border-radius:16px;padding:12px 14px}
+.chs figcaption{font-weight:700;font-size:14px}.chs figcaption small{color:var(--mut);font-weight:500}
+.vacio{color:var(--mut);padding:24px 0}
+.auth{max-width:420px;margin:6vh auto}
+.auth form{display:flex;flex-direction:column;gap:12px;margin-top:20px}
+.msg{color:var(--acc);font-size:14px;min-height:1.4em}
+.priv{font-size:13px;color:var(--mut);margin-top:30px;max-width:70ch}
+.back{display:none}
+@media(max-width:959px){.elige{display:none}}
+@media(max-width:959px){.cols.det .lista{display:none}.back{display:inline-flex}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a class="logo" href="#">arco<i>.</i><small>clínica</small></a><div class="who" id="who"></div></header>
+  <div id="main"><p class="vacio">Cargando…</p></div>
+</div>
+<script type="module">
+import * as N from "./nube.js";
+import { EJ, ej } from "./catalogo.js";
+import { NIVELES } from "./coach-core.js";
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+const DIAS = 28;
+let yo = null, pacs = [], sel = null, msg = "";
+
+const dia = (i) => { const t = new Date(); t.setDate(t.getDate() - i); return N.fechaLocal(t); };
+const enlace = (p) => new URL("app.html#codigo-" + p.codigo, location.href).href;
+
+// Resumen de un paciente: por día, si hizo todo el plan (c), parte (p) o nada.
+function resumen(p) {
+  const plan = (p.plan || []).map(x => x.id), porDia = {};
+  for (const r of p.registros) (porDia[r.fecha] ||= new Set()).add(r.ejercicio);
+  const estado = (f) => { const s = porDia[f]; if (!s?.size) return ""; return plan.length && plan.every(id => s.has(id)) ? "c" : "p"; };
+  let racha = 0; for (let i = estado(dia(0)) ? 0 : 1; estado(dia(i)); i++) racha++;
+  const activos7 = [...Array(7)].filter((_, i) => estado(dia(i))).length;
+  const ultimo = p.registros.length ? p.registros.map(r => r.fecha).sort().at(-1) : null;
+  const sinHacer = ultimo ? Math.round((new Date(dia(0)) - new Date(ultimo)) / 864e5) : null;
+  const coach = p.registros.filter(r => r.tipo === "coach" && r.datos);
+  const tot = coach.reduce((s, r) => s + (r.datos.total || 0), 0), buenas = coach.reduce((s, r) => s + (r.datos.buenas || 0), 0);
+  const atencion = !p.vinculado ? "Sin vincular" : !p.plan?.length ? "Sin plan" : sinHacer === null ? "Aún no ha empezado" : sinHacer >= 3 ? `${sinHacer} días sin hacer` : "";
+  return { estado, racha, activos7, ultimo, sinHacer, coach, tecnica: tot ? Math.round(100 * buenas / tot) : null, atencion };
+}
+
+async function cargar() {
+  try { yo = await N.fisio.sesion(); } catch (e) { yo = null; msg = e.message; }
+  if (yo) pacs = await N.fisio.pacientes(DIAS + 35);
+  pintar();
+}
+
+function pintar() {
+  $("who").innerHTML = yo ? `<span>${esc(yo.nombre)}${yo.clinica ? " · " + esc(yo.clinica) : ""}</span><button class="btn sm" id="salir">Salir</button>` : "";
+  if ($("salir")) $("salir").onclick = async () => { await N.fisio.salir(); yo = null; pacs = []; location.hash = ""; pintar(); };
+  if (!yo) return pintarAuth();
+  const h = location.hash.slice(1);
+  sel = h.startsWith("p-") ? pacs.find(p => p.id === h.slice(2)) || null : null;
+  const R = new Map(pacs.map(p => [p.id, resumen(p)]));
+  const orden = [...pacs].sort((a, b) => (R.get(b.id).atencion ? 1 : 0) - (R.get(a.id).atencion ? 1 : 0));
+  const vinc = pacs.filter(p => p.vinculado), adher = vinc.length ? Math.round(100 * vinc.reduce((s, p) => s + R.get(p.id).activos7, 0) / (7 * vinc.length)) : 0;
+  const aten = pacs.filter(p => R.get(p.id).atencion).length;
+  $("main").innerHTML = `
+    ${N.MODO === "demo" ? `<div class="demo"><span><b>Modo demo.</b> Los datos se guardan solo en este navegador. Para enseñarlo: crea un paciente, abre su enlace en este mismo navegador y haz un ejercicio.</span><button class="btn sm" id="ejemplo">Cargar pacientes de ejemplo</button></div>` : ""}
+    <h1 class="h1">Tus pacientes</h1>
+    <p class="sub">Quién está haciendo sus ejercicios, cómo los hace y cuánto se mueve.</p>
+    <div class="kpis">
+      <div class="kpi"><b>${vinc.length}</b><small>pacientes con la app</small></div>
+      <div class="kpi"><b>${adher}%</b><small>días con ejercicio, últimos 7</small></div>
+      <div class="kpi"><b class="${aten ? "bad" : ""}">${aten}</b><small>necesitan que les escribas</small></div>
+    </div>
+    <div class="cols ${sel ? "det" : ""} ${pacs.length ? "" : "solo"}">
+      <section class="lista">
+        <div class="bar"><h2>Pacientes</h2><button class="btn acc sm" id="nuevo">+ Nuevo</button></div>
+        <form id="fNuevo" hidden class="fila" style="margin:0 0 12px"><input class="in" id="nNombre" placeholder="Nombre del paciente" required style="flex:1"><button class="btn ink sm">Crear</button></form>
+        ${pacs.length ? `<ul class="pl">${orden.map(p => { const r = R.get(p.id);
+          return `<li><a href="#p-${p.id}" class="${sel?.id === p.id ? "on" : ""}"><b>${esc(p.nombre)}</b>
+            <span class="st ${r.atencion ? "alerta" : "bien"}">${r.atencion ? esc(r.atencion) : r.racha ? `racha de ${r.racha} ${r.racha === 1 ? "día" : "días"}` : "Al día"}</span>
+            <span class="dias" aria-label="Últimos 7 días">${[6,5,4,3,2,1,0].map(i => `<i class="${r.estado(dia(i))}"></i>`).join("")}</span>
+            <small>${r.tecnica === null ? "sin coach" : `técnica ${r.tecnica}%`}</small></a></li>`; }).join("")}</ul>`
+          : `<p class="vacio">Todavía no tienes pacientes. Crea el primero: te dará un código para que lo introduzca en su móvil.</p>`}
+      </section>
+      ${sel ? detalle(sel, R.get(sel.id)) : pacs.length ? `<section class="vacio elige">Elige un paciente para ver su seguimiento y editar su plan.</section>` : ""}
+    </div>
+    <p class="priv">Al servidor solo llegan números: qué días hace cada ejercicio y, con el coach, repeticiones, correcciones y grados. El vídeo de la cámara nunca sale del móvil del paciente.</p>`;
+  enlazar();
+}
+
+function detalle(p, r) {
+  const planIds = new Map((p.plan || []).map(x => [x.id, x]));
+  // Calendario: 4 semanas acabando hoy, empezando en lunes.
+  const hoyD = new Date(); const fin = new Date(hoyD); const ini = new Date(hoyD); ini.setDate(ini.getDate() - DIAS + 1);
+  ini.setDate(ini.getDate() - ((ini.getDay() + 6) % 7));
+  const celdas = []; for (const t = new Date(ini); t <= fin; t.setDate(t.getDate() + 1)) celdas.push(new Date(t));
+  const enRango = celdas.filter(t => N.fechaLocal(t) >= (p.creado || "").slice(0, 10));
+  const hechos = enRango.filter(t => r.estado(N.fechaLocal(t))).length;
+  // Correcciones más repetidas y rango máximo por ejercicio
+  const corr = {}; for (const x of r.coach) for (const [m, n] of Object.entries(x.datos.correcciones || {})) corr[m] = (corr[m] || 0) + n;
+  const topC = Object.entries(corr).sort((a, b) => b[1] - a[1]).slice(0, 6), maxC = topC[0]?.[1] || 1;
+  const porEj = {}; for (const x of r.coach) if (x.datos.pico != null) (porEj[x.ejercicio] ||= []).push({ f: x.fecha, v: x.datos.pico, ok: x.datos.total ? x.datos.buenas / x.datos.total : null });
+  return `<section>
+    <a class="btn sm back" href="#">← Pacientes</a>
+    <div class="bar" style="margin-top:8px"><h2 style="font-size:30px">${esc(p.nombre)}</h2><span class="estado ${p.vinculado ? "si" : ""}">${p.vinculado ? "Usa la app" : "Esperando el código"}</span></div>
+    <div class="card">
+      <h3>Código para su móvil</h3>
+      <div class="share"><span class="code">${esc(p.codigo)}</span>
+        <span class="acts"><button class="btn sm ink" id="copiar">Copiar enlace</button><a class="btn sm" href="https://wa.me/?text=${encodeURIComponent(`Hola ${p.nombre.split(" ")[0]}, te he preparado tus ejercicios en Arco. Abre este enlace en el móvil: ${enlace(p)}`)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></span>
+        <span class="url" id="url">${esc(enlace(p))}</span></div>
+    </div>
+    <div class="card">
+      <h3>Seguimiento · últimas 4 semanas</h3>
+      <div class="big3">
+        <div><b>${hechos}/${enRango.length}</b><small>días con ejercicio</small></div>
+        <div><b>${r.racha}</b><small>días seguidos</small></div>
+        <div><b>${r.tecnica === null ? "–" : r.tecnica + "%"}</b><small>repeticiones bien hechas (coach)</small></div>
+      </div>
+      <div class="cal">${["L","M","X","J","V","S","D"].map(d => `<div class="w">${d}</div>`).join("")}${celdas.map(t => { const f = N.fechaLocal(t);
+        return `<div class="${r.estado(f)} ${f === dia(0) ? "h" : ""}" title="${f}">${t.getDate()}</div>`; }).join("")}</div>
+      <div class="ley"><span><i style="background:var(--acc)"></i>Todo el plan</span><span><i style="background:var(--mid)"></i>Parte</span><span><i style="background:var(--bg)"></i>Nada</span></div>
+    </div>
+    ${r.coach.length ? `<div class="card">
+      <h3>Con el coach</h3>
+      ${Object.keys(porEj).length ? `<div class="chs">${Object.entries(porEj).map(([id, pts]) => `<figure><figcaption>${esc(ej(id)?.nombre || id)} <small>· rango máximo por sesión, grados</small></figcaption>${grafica(pts)}</figure>`).join("")}</div>` : ""}
+      ${topC.length ? `<h3 style="margin-top:18px">Lo que más le ha corregido</h3><div class="rows">${topC.map(([m, n]) => `<div><span class="t"><i style="width:${100 * n / maxC}%"></i><span>${esc(m)}</span></span><b>${n}</b></div>`).join("")}</div>` : ""}
+    </div>` : ""}
+    <div class="card">
+      <h3>Plan de ejercicios</h3>
+      <div class="ejs">${EJ.map(e => { const x = planIds.get(e.id);
+        return `<label><input type="checkbox" data-ej="${e.id}" ${x ? "checked" : ""}><span><b>${esc(e.nombre)}</b> <small>${esc(e.zona)}${e.coach ? " · coach" + (e.beta ? " beta" : "") : ""}</small></span>
+          <input type="text" data-se="${e.id}" value="${esc(x?.series || e.series)}" aria-label="Series de ${esc(e.nombre)}"></label>`; }).join("")}</div>
+      <h3 style="margin-top:20px">Exigencia del coach</h3>
+      <div class="seg" id="nivel">${Object.entries(NIVELES).map(([k, n]) => `<button type="button" data-nv="${k}" class="${(p.nivel || "normal") === k ? "on" : ""}">${n.nombre}</button>`).join("")}</div>
+      <p class="sub" id="nivelTxt" style="font-size:14px">${esc(NIVELES[p.nivel || "normal"].txt)}</p>
+      <h3 style="margin-top:20px">Mensaje para el paciente</h3>
+      <textarea id="mensaje" maxlength="280" placeholder="Por ejemplo: esta semana sin dolor, si duele para y me escribes.">${esc(p.mensaje || "")}</textarea>
+      <div class="fila"><button class="btn acc" id="guardar">Guardar plan</button><span class="msg" id="gMsg" role="status"></span></div>
+    </div>
+    <div class="fila"><button class="link" id="renovar">Generar un código nuevo</button><button class="link" id="borrar">Borrar paciente</button></div>
+  </section>`;
+}
+
+// Línea del rango máximo por sesión. Cada punto: verde si más de 2/3 de repeticiones bien hechas.
+function grafica(pts) {
+  pts = pts.sort((a, b) => a.f.localeCompare(b.f));
+  const W = 300, H = 140, L = 30, B = 20, T = 10;
+  const vs = pts.map(p => p.v), lo = Math.floor((Math.min(...vs) - 5) / 10) * 10, hi = Math.ceil((Math.max(...vs) + 5) / 10) * 10;
+  const x = (i) => L + (pts.length < 2 ? (W - L) / 2 : (W - L - 8) * i / (pts.length - 1));
+  const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
+  const corto = (f) => f.slice(8, 10) + "/" + f.slice(5, 7);
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rango de ${vs[0]}° a ${vs.at(-1)}°">
+    ${[lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".1"/><text x="${L - 6}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".55">${v}</text>`).join("")}
+    <polyline fill="none" stroke="#ff4d2e" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p, i) => `${x(i)},${y(p.v)}`).join(" ")}"/>
+    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="3.5" fill="${p.ok >= 0.67 ? "#16a34a" : "#ff4d2e"}"><title>${corto(p.f)}: ${p.v}°</title></circle>`).join("")}
+    <text x="${L}" y="${H - 4}" font-size="10" fill="currentColor" fill-opacity=".55">${corto(pts[0].f)}</text>
+    <text x="${W}" y="${H - 4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".55">${corto(pts.at(-1).f)}</text></svg>`;
+}
+
+function enlazar() {
+  if ($("ejemplo")) $("ejemplo").onclick = async () => { N.fisio.ejemplo(); await cargar(); };
+  $("nuevo").onclick = () => { $("fNuevo").hidden = false; $("nNombre").focus(); };
+  $("fNuevo").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const p = await N.fisio.crearPaciente({ nombre: $("nNombre").value.trim() });
+    pacs = await N.fisio.pacientes(DIAS + 35); location.hash = "#p-" + p.id; pintar();
+  };
+  if (!sel) return;
+  let nivel = sel.nivel || "normal";
+  document.querySelectorAll("[data-nv]").forEach(b => b.onclick = () => {
+    nivel = b.dataset.nv; document.querySelectorAll("[data-nv]").forEach(x => x.classList.toggle("on", x === b));
+    $("nivelTxt").textContent = NIVELES[nivel].txt;
+  });
+  $("copiar").onclick = async () => { try { await navigator.clipboard.writeText(enlace(sel)); $("copiar").textContent = "Copiado"; } catch { getSelection().selectAllChildren($("url")); } };
+  $("guardar").onclick = async () => {
+    const plan = [...document.querySelectorAll("[data-ej]:checked")].map(c => ({ id: c.dataset.ej, series: document.querySelector(`[data-se="${c.dataset.ej}"]`).value.trim() }));
+    $("guardar").disabled = true;
+    try { await N.fisio.guardar(sel.id, { plan, nivel, mensaje: $("mensaje").value.trim() }); pacs = await N.fisio.pacientes(DIAS + 35); pintar(); $("gMsg").style.color = "var(--ok)"; $("gMsg").textContent = "Guardado. El paciente lo verá al abrir la app."; }
+    catch (e) { $("gMsg").textContent = e.message; $("guardar").disabled = false; }
+  };
+  $("renovar").onclick = async () => { await N.fisio.renovarCodigo(sel.id); pacs = await N.fisio.pacientes(DIAS + 35); pintar(); };
+  $("borrar").onclick = async () => {
+    const b = $("borrar");
+    if (b.dataset.seguro) { await N.fisio.borrar(sel.id); pacs = await N.fisio.pacientes(DIAS + 35); location.hash = ""; pintar(); }
+    else { b.dataset.seguro = 1; b.textContent = "Pulsa otra vez para borrarlo con todo su historial"; b.style.color = "var(--acc)"; }
+  };
+}
+
+function pintarAuth() {
+  const demo = N.MODO === "demo";
+  $("main").innerHTML = `<div class="auth">
+    <h1 class="h1">${demo ? "Prueba el panel de clínica" : "Panel de clínica"}</h1>
+    <p class="sub">${demo ? "Modo demo: no hace falta cuenta y todo se queda en este navegador." : "Entra con tu cuenta de fisio."}</p>
+    ${demo ? "" : `<div class="seg" style="margin-top:20px;grid-template-columns:1fr 1fr"><button data-m="entrar" class="on">Entrar</button><button data-m="alta">Crear cuenta</button></div>`}
+    <form id="fAuth">
+      <input class="in" id="aNombre" placeholder="Tu nombre" autocomplete="name" ${demo ? "required" : "hidden"}>
+      <input class="in" id="aClinica" placeholder="Clínica (opcional)" autocomplete="organization" ${demo ? "" : "hidden"}>
+      ${demo ? "" : `<input class="in" id="aEmail" type="email" placeholder="Correo" autocomplete="email" required>
+      <input class="in" id="aPass" type="password" placeholder="Contraseña (mínimo 8)" minlength="8" autocomplete="current-password" required>`}
+      <span class="msg" id="aMsg" role="status">${esc(msg)}</span>
+      <button class="btn acc" id="aGo">${demo ? "Entrar al panel" : "Entrar"}</button>
+    </form></div>`;
+  let m = demo ? "alta" : "entrar";
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+    m = b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.classList.toggle("on", x === b));
+    $("aNombre").hidden = $("aClinica").hidden = m !== "alta"; $("aNombre").required = m === "alta";
+    $("aGo").textContent = m === "alta" ? "Crear cuenta" : "Entrar";
+  });
+  $("fAuth").onsubmit = async (ev) => {
+    ev.preventDefault(); $("aMsg").textContent = ""; $("aGo").disabled = true;
+    try {
+      const datos = { nombre: $("aNombre").value.trim(), clinica: $("aClinica").value.trim(), email: $("aEmail")?.value.trim(), pass: $("aPass")?.value };
+      const r = m === "alta" ? await N.fisio.registrar(datos) : await N.fisio.entrar(datos.email, datos.pass);
+      if (r?.confirmar) { $("aMsg").textContent = "Te hemos enviado un correo para confirmar la cuenta. Confírmala y vuelve a entrar."; return; }
+      await cargar();
+    } catch (e) { $("aMsg").textContent = e.message; }
+    finally { if ($("aGo")) $("aGo").disabled = false; }
+  };
+}
+
+addEventListener("hashchange", () => { pintar(); scrollTo(0, 0); });
+cargar();
+}
+</script>
+</body>
+</html>

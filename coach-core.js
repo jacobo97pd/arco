@@ -2,7 +2,17 @@
 // Sin DOM ni cámara: entra una serie de ángulos por fotograma y salen repeticiones y avisos.
 // La misma lógica corre en el navegador y en la evaluación con el dataset (validacion/evaluar-coach.mjs).
 
-export const VERSION = "coach-0.2";
+export const VERSION = "coach-0.3";   // 0.3 = 0.2 + niveles de exigencia + puente y talones. "normal" juzga igual que 0.2.
+
+// Nivel de exigencia. Lo elige el paciente o, si está en un plan de clínica, su fisio.
+//   tol   multiplica todos los márgenes      rango  escala el objetivo estándar (no la referencia del fisio)
+//   forma / ritmo  si se juzgan la forma de la curva y la velocidad
+export const NIVELES = {
+  suave:    { nombre: "Suave",    tol: 1.6,  rango: 0.75, forma: false, ritmo: false, txt: "Lesión reciente o edad avanzada: corrige solo lo importante y pide menos recorrido." },
+  normal:   { nombre: "Normal",   tol: 1,    rango: 1,    forma: true,  ritmo: true,  txt: "El nivel validado con el dataset." },
+  estricto: { nombre: "Estricto", tol: 0.75, rango: 1,    forma: true,  ritmo: true,  txt: "Deportistas o fase final: márgenes más estrechos." },
+};
+const nivelDe = (n) => NIVELES[n] || NIVELES.normal;
 
 // Cada ejercicio: vista, ángulo principal (el que marca la repetición) y ángulos secundarios
 // (compensaciones). tol = margen mínimo en grados sobre lo que hizo el paciente en la referencia.
@@ -41,6 +51,25 @@ export const EJERCICIOS = {
     ],
     colocacion: "de frente",
     estandar: { pico: 35, reposo: 5, dur: 3, sec: { inclTronco: 5, rodillaF: 8 } },
+  },
+  puente: {
+    nombre: "Puente de glúteo", vista: "sag", principal: "puente", ampMin: 20, ficha: "Extensión cadera", error: "sin validar",
+    experimental: "Todavía no está validado con datos reales: los avisos pueden fallar.",
+    poco: "Sube más la cadera, hasta alinearla", mucho: "No arquees la espalda",
+    secundarios: [],
+    colocacion: "de perfil, tumbado boca arriba",
+    estandar: { pico: 178, reposo: 140, dur: 3, sec: {} },
+  },
+  talones: {
+    nombre: "Elevación de talones", vista: "sag", principal: "talon", ampMin: 12, ficha: "Flexión plantar", error: "sin validar",
+    experimental: "Todavía no está validado con datos reales: los avisos pueden fallar.",
+    poco: "Sube más, de puntillas", mucho: "Controla la subida",
+    secundarios: [
+      { k: "rodilla", tol: 10, msg: "Rodillas estiradas" },
+      { k: "tronco", tol: 10, msg: "No te inclines hacia delante" },
+    ],
+    colocacion: "de perfil",
+    estandar: { pico: 32, reposo: 3, dur: 2.5, sec: { rodilla: 5, tronco: 5 } },
   },
 };
 
@@ -105,37 +134,40 @@ export function crearReferencia(reps, ex) {
 
 // Referencia estándar (objetivo genérico de un adulto sano) para usar el coach sin referencia del fisio.
 // Sin curva: la forma solo se juzga contra una referencia grabada.
-export function referenciaEstandar(ex) {
+export function referenciaEstandar(ex, nivel) {
   const e = ex.estandar;
   if (!e) return null;
+  const pico = e.reposo + (e.pico - e.reposo) * nivelDe(nivel).rango;
   const sec = {};
   for (const s of ex.secundarios) sec[s.k] = e.sec[s.k] != null ? { media: e.sec[s.k], sd: 3 } : null;
-  return { version: VERSION, n: 0, estandar: true, pico: e.pico, sdPico: 4, reposo: e.reposo, dur: e.dur, sdDur: 0.4, sec, curva: null };
+  return { version: VERSION, n: 0, estandar: true, nivel: nivel || "normal", pico, sdPico: 4, reposo: e.reposo, dur: e.dur, sdDur: 0.4, sec, curva: null };
 }
 
 // Juzga una repetición contra la referencia. Devuelve la lista de fallos, del más importante al menos.
-export function juzgar(r, ref, ex) {
+export function juzgar(r, ref, ex, nivel) {
   if (!r || !ref) return [];
+  const N = nivelDe(nivel);
   const amp = Math.max(ex.ampMin, ref.pico - ref.reposo);
   const fallos = [];
   // Recorrido
-  const tolPoco = Math.max(8, 0.12 * amp, 2 * ref.sdPico);
-  const tolMucho = Math.max(15, 0.2 * amp, 2 * ref.sdPico);
+  const tolPoco = Math.max(8, 0.12 * amp, 2 * ref.sdPico) * N.tol;
+  const tolMucho = Math.max(15, 0.2 * amp, 2 * ref.sdPico) * N.tol;
   if (r.pico < ref.pico - tolPoco) fallos.push({ tipo: "recorrido corto", msg: ex.poco, exceso: (ref.pico - tolPoco - r.pico) / tolPoco });
   else if (r.pico > ref.pico + tolMucho) fallos.push({ tipo: "recorrido excesivo", msg: ex.mucho, exceso: (r.pico - ref.pico - tolMucho) / tolMucho });
   // Compensaciones
   for (const s of ex.secundarios) {
     const v = r.sec[s.k], R = ref.sec[s.k];
     if (v == null || !R) continue;
-    const tol = Math.max(s.tol, 2 * R.sd);
+    const tol = Math.max(s.tol, 2 * R.sd) * N.tol;
     if (v > R.media + tol) fallos.push({ tipo: "compensación: " + s.k, msg: s.msg, exceso: (v - R.media - tol) / tol });
   }
   // Ritmo
   const lo = Math.max(0.3, ref.dur * 0.6 - 2 * ref.sdDur), hi = ref.dur * 1.8 + 2 * ref.sdDur;
-  if (r.dur < lo) fallos.push({ tipo: "demasiado rápido", msg: "Más despacio", exceso: (lo - r.dur) / lo });
+  if (!N.ritmo) {}
+  else if (r.dur < lo) fallos.push({ tipo: "demasiado rápido", msg: "Más despacio", exceso: (lo - r.dur) / lo });
   else if (r.dur > hi) fallos.push({ tipo: "demasiado lento", msg: "Un poco más fluido", exceso: (r.dur - hi) / hi });
   // Forma de la curva (normalizada en amplitud, para no castigar dos veces el recorrido)
-  if (r.curva && ref.curva) {
+  if (N.forma && r.curva && ref.curva) {
     const ampR = Math.max(1, r.pico - Math.min(...r.curva)), ampRef = Math.max(1, ref.pico - Math.min(...ref.curva));
     const nr = r.curva.map(x => (x - Math.min(...r.curva)) / ampR), nf = ref.curva.map(x => (x - Math.min(...ref.curva)) / ampRef);
     const rmse = Math.sqrt(mean(nr.map((x, i) => (x - nf[i]) ** 2)));
@@ -164,8 +196,8 @@ export class Suavizador {
 //   on.rep({n, rasgos, fallos, ok})   al terminar cada repetición
 //   on.aviso(texto)                    corrección inmediata a mitad de repetición
 export class Sesion {
-  constructor(ex, ref, on = {}) {
-    this.ex = ex; this.ref = ref; this.on = on;
+  constructor(ex, ref, on = {}, { nivel = "normal" } = {}) {
+    this.ex = ex; this.ref = ref; this.on = on; this.nivel = nivel;
     this.suave = new Suavizador(); this.buf = []; this.reposo = null; this.enRep = false; this.n = 0; this.avisado = new Set();
   }
   push(t, angulos, colocado) {
@@ -198,7 +230,7 @@ export class Sesion {
       if (this.ref && this.on.aviso) for (const s of this.ex.secundarios) {
         const x = a[s.k], R = this.ref.sec[s.k];
         if (x == null || !R || this.avisado.has(s.k)) continue;
-        if (x > R.media + Math.max(s.tol, 2 * R.sd) + 3) { this.avisado.add(s.k); this.on.aviso(s.msg); }
+        if (x > R.media + Math.max(s.tol, 2 * R.sd) * nivelDe(this.nivel).tol + 3) { this.avisado.add(s.k); this.on.aviso(s.msg); }
       }
       if (v <= baja) {
         this.enRep = false;
@@ -206,7 +238,7 @@ export class Sesion {
         const r = rasgos(fr, this.ex);
         if (!r) return;
         this.n++;
-        const fallos = juzgar(r, this.ref, this.ex);
+        const fallos = juzgar(r, this.ref, this.ex, this.nivel);
         this.on.rep?.({ n: this.n, rasgos: r, fallos, ok: !fallos.length, avisado: [...this.avisado] });
       }
     }

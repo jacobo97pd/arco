@@ -142,6 +142,14 @@ a{color:inherit;text-decoration:none}
 @keyframes entra{from{opacity:0;transform:translateY(10px)}}
 a.item,a.card,.hero,.btn,.play{transition:transform .15s ease}
 a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
+.nota-fisio{background:var(--soft);border-radius:20px;padding:14px 16px;margin:0 0 16px;font-size:15px}
+.nota-fisio small{display:block;color:var(--mut);font-size:13px;font-weight:600;margin-bottom:2px}
+.code{width:100%;height:64px;border-radius:18px;border:2px solid var(--line);background:var(--soft);color:var(--ink);font:800 30px Archivo,sans-serif;letter-spacing:.2em;text-align:center;text-transform:uppercase}
+.code:focus{outline:none;border-color:var(--acc)}
+.consent{display:flex;gap:12px;align-items:flex-start;margin:16px 0 0;font-size:14px;color:var(--mut);line-height:1.45}
+.consent input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--acc)}
+.seg3{grid-template-columns:repeat(3,1fr)}
+.lab{font-weight:700;margin:14px 0 0}
 .intro{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 22px);max-width:480px;margin:0 auto}
 .intro .stagebox{position:relative;flex:1;min-height:0;border-radius:32px;background:var(--soft);overflow:hidden;margin:14px 0 22px}
 .intro h1{font-size:clamp(38px,11vw,52px);line-height:1;font-weight:900}
@@ -175,6 +183,19 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
   <p class="note">Prototipo: no hay cobro real. Al probar, se activa Pro en este móvil.</p>
 </div></div>
 
+<div class="sheet" id="codigo" style="z-index:45"><div>
+  <form id="codForm">
+    <span class="chip acc">Plan de tu fisio</span>
+    <h2 style="margin-top:14px">Introduce tu código.</h2>
+    <p class="sub" style="margin:10px 0 14px">Tu fisio te ha dado un código de 6 letras. Con él verás el plan que te ha preparado y el coach queda incluido.</p>
+    <input id="codIn" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABC123" aria-label="Código">
+    <label class="consent"><input type="checkbox" id="codOk"> <span>Acepto compartir con mi fisio qué días hago los ejercicios y, cuando uso el coach, las repeticiones, correcciones y grados de movimiento. El vídeo nunca sale de mi móvil. Puedo dejar de compartir cuando quiera.</span></label>
+    <p class="note" id="codMsg" role="status" style="color:var(--acc);min-height:1.5em"></p>
+    <button class="btn acc" id="codGo" type="submit">Vincular</button>
+    <button class="btn soft" id="codNo" type="button" style="margin-top:10px">Cancelar</button>
+  </form>
+</div></div>
+
 <div class="coach" id="coach">
   <video id="video" playsinline muted></video>
   <canvas id="canvas"></canvas>
@@ -189,33 +210,20 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
 <script type="module">
 import * as M from "./motor.js";
 import * as C from "./coach-core.js";
+import { EJ, PLAN_LIBRE, ej } from "./catalogo.js";
+import * as N from "./nube.js";
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
 const YO = "yo";
 
-// ---------- Catálogo (contenido de ejemplo: los textos y vídeos definitivos los hace el fisio) ----------
-const EJ = [
-  { id:"sentadilla", nombre:"Sentadilla", zona:"Rodilla", nivel:"Básico", series:"3 × 10", min:4, coach:"sentadilla", anim:"squat",
-    pasos:["Pies a la anchura de las caderas, puntas ligeramente hacia fuera.","Lleva la cadera atrás como si fueras a sentarte.","Baja hasta que los muslos queden casi horizontales.","Sube empujando el suelo con todo el pie."],
-    errores:["Inclinar demasiado el tronco hacia delante","Quedarse corto de recorrido","Bajar de golpe"] },
-  { id:"abd-cadera", nombre:"Abducción de cadera de pie", zona:"Cadera", nivel:"Básico", series:"3 × 12", min:4, coach:"abdCadera", anim:"hipAbd",
-    pasos:["De pie, apóyate en una silla o pared si lo necesitas.","Separa la pierna hacia el lado con la rodilla estirada.","Sube sin inclinar el tronco hacia el otro lado.","Vuelve despacio al centro."],
-    errores:["Inclinar el tronco para subir más","Doblar la rodilla","Girar el pie hacia arriba"] },
-  { id:"abd-hombro", nombre:"Abducción de hombro", zona:"Hombro", nivel:"Básico", series:"3 × 10", min:4, coach:"abdHombro", anim:"shAbd",
-    pasos:["De pie, brazo estirado junto al cuerpo.","Sube el brazo hacia el lado con el codo estirado.","Llega hasta donde puedas sin dolor y sin encoger el hombro.","Baja despacio."],
-    errores:["Inclinar el tronco hacia el otro lado","Doblar el codo","Subir el brazo por delante en vez de por el lado"] },
-  { id:"zancada", nombre:"Zancada", zona:"Rodilla", nivel:"Intermedio", series:"3 × 8", min:5, coach:"zancada", beta:true, anim:"lunge",
-    pasos:["Da un paso largo hacia delante.","Baja la rodilla de atrás hacia el suelo.","La rodilla de delante queda en ángulo recto, sobre el tobillo.","Sube y repite."],
-    errores:["Inclinar el tronco","No bajar lo suficiente","Rodilla de delante hacia dentro"] },
-  { id:"puente", nombre:"Puente de glúteo", zona:"Cadera", nivel:"Básico", series:"3 × 12", min:4, coach:null, anim:"bridge",
-    pasos:["Boca arriba, rodillas dobladas y pies apoyados.","Aprieta glúteos y eleva la cadera.","Hombros, cadera y rodillas en línea.","Baja vértebra a vértebra."],
-    errores:["Arquear la zona lumbar","Separar las rodillas","Subir con impulso"] },
-  { id:"talones", nombre:"Elevación de talones", zona:"Tobillo", nivel:"Básico", series:"3 × 15", min:3, coach:null, anim:"calf",
-    pasos:["De pie, con apoyo ligero si lo necesitas.","Sube de puntillas lo más alto que puedas.","Mantén un segundo arriba.","Baja despacio, sin dejarte caer."],
-    errores:["Ir demasiado rápido","Cargar el peso hacia fuera del pie","Doblar las rodillas"] },
-];
-const PLAN = ["sentadilla", "abd-cadera", "puente"];
+// ---------- Catálogo (catalogo.js) y plan: el de tu fisio si estás vinculado, si no el plan libre ----------
+let clin = N.paciente.vinculo()?.estado || null;      // plan de la clínica (último visto; se refresca al abrir)
+const esPro = () => !!(st.pro || clin);              // los pacientes de una clínica tienen el coach incluido
+const nivelActual = () => clin?.nivel || st.nivel || "normal";
+const miPlan = () => clin
+  ? (clin.plan || []).map(x => { const e = ej(x.id); return e && { ...e, series: x.series || e.series }; }).filter(Boolean)
+  : PLAN_LIBRE.map(ej);
 
 // ---------- Estado local ----------
 const KEY = "arco-v1";
@@ -224,7 +232,12 @@ st.hechos ||= {};
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 const hoy = () => Fichas.today();
 const hechoHoy = (id) => (st.hechos[hoy()] || []).includes(id);
-const marcar = (id) => { (st.hechos[hoy()] ||= []); if (!hechoHoy(id)) st.hechos[hoy()].push(id); guardar(); };
+const marcar = (id, avisarFisio = true) => {
+  (st.hechos[hoy()] ||= []);
+  if (hechoHoy(id)) return;
+  st.hechos[hoy()].push(id); guardar();
+  if (avisarFisio) N.paciente.registrar({ fecha: hoy(), ejercicio: id, tipo: "hecho" });
+};
 const diasActivos = () => {
   const d = new Set(Object.entries(st.hechos).filter(([, v]) => v.length).map(([k]) => k));
   for (const s of Fichas.load().sesiones) if (s.pacienteId === YO) d.add(s.fecha);
@@ -326,17 +339,20 @@ const fila = (e) => `<a class="item" href="#ej-${e.id}"><span class="thumb">${im
   <span class="go ${hechoHoy(e.id) ? "done" : ""}">${hechoHoy(e.id) ? I.check : I.chev}</span></a>`;
 
 function vHoy() {
-  const plan = PLAN.map(id => EJ.find(e => e.id === id));
+  const plan = miPlan();
+  if (!plan.length) return `<div class="top"><span class="logo">arco<i>.</i></span></div><h1 class="h-xl">Tu fisio está preparando tu plan.</h1><p class="sub">En cuanto lo tenga listo aparecerá aquí. Mientras, tienes todos los ejercicios libres.</p><a class="btn ink" href="#ejercicios">Ver ejercicios</a>`;
   const pend = plan.filter(e => !hechoHoy(e.id)), sig = pend[0] || plan[0];
   const min = plan.reduce((s, e) => s + e.min, 0), r = racha();
   return `<div class="top"><span class="logo">arco<i>.</i></span><span class="chip">${I.fire} ${r} ${r === 1 ? "día" : "días"}</span></div>
     <h1 class="h-xl">${pend.length ? `Hoy, ${plan.length} ejercicios.` : "Hecho por hoy."}</h1>
-    <p class="sub">${pend.length ? `${min} minutos · te quedan ${pend.length}` : "Mañana, más. Tu racha sigue viva."}</p>
+    <p class="sub">${pend.length ? `${min} minutos · te quedan ${pend.length}` : "Mañana, más. Tu racha sigue viva."}${clin ? ` · plan de ${esc(clin.fisio)}` : ""}</p>
+    ${clin?.mensaje ? `<div class="nota-fisio"><small>${esc(clin.fisio)} te dice</small>${esc(clin.mensaje)}</div>` : ""}
     <a class="hero with-text" href="#ej-${sig.id}" style="color:var(--ink)">${vid(sig)}
       <span class="over"><span><span class="chip" style="background:var(--bg)">${pend.length ? "Siguiente" : "Repasar"}</span><h2 style="margin-top:10px">${esc(sig.nombre)}</h2><p>${esc(sig.series)} · ${sig.min} min</p></span><span class="play">${I.play}</span></span></a>
     <div class="sec"><h3>Tu plan</h3><span>${plan.length - pend.length}/${plan.length}</span></div>
     <div class="list">${plan.map(fila).join("")}</div>
-    ${st.pro ? "" : `<button class="probanner" data-pro><span class="play" style="width:48px;height:48px">${I.cam}</span><span><b>Que alguien te corrija</b><small>La cámara te ve y te avisa por voz. Arco Pro.</small></span></button>`}`;
+    ${esPro() ? "" : `<button class="probanner" data-pro><span class="play" style="width:48px;height:48px">${I.cam}</span><span><b>Que alguien te corrija</b><small>La cámara te ve y te avisa por voz. Arco Pro.</small></span></button>`}
+    ${clin ? "" : `<button class="link" data-codigo>¿Te ha dado un código tu fisio?</button>`}`;
 }
 
 let filtro = "Todo";
@@ -360,7 +376,7 @@ function vDetalle(e) {
     <div class="sec"><h3>Errores típicos</h3></div><ul class="warnlist">${e.errores.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
     ${e.beta ? `<p class="note">El coach de este ejercicio está en pruebas y todavía falla a menudo.</p>` : ""}
     <div class="cta">
-      ${e.coach ? `<button class="btn acc" data-coach="${e.id}">${I.cam} Hacerlo con el coach${st.pro ? "" : " · Pro"}</button>` : ""}
+      ${e.coach ? `<button class="btn acc" data-coach="${e.id}">${I.cam} Hacerlo con el coach${esPro() ? "" : " · Pro"}</button>` : ""}
       <button class="btn ${e.coach ? "soft" : "ink"}" data-hecho="${e.id}">${hechoHoy(e.id) ? I.check + " Hecho hoy" : "Marcar como hecho"}</button>
     </div>`;
 }
@@ -374,18 +390,21 @@ function vProgreso() {
   const mx = Math.max(1, ...dias.map(porDia));
   return `<div class="top"><span class="logo">arco<i>.</i></span></div>
     <h1 class="h-xl">Progreso</h1><p class="sub">${ses.length ? `Has hecho ${ses.length} ${ses.length === 1 ? "sesión" : "sesiones"} con el coach.` : "Aquí verás tu evolución."}</p>
-    <div class="stats"><div class="stat"><b>${racha()}</b><small>días seguidos</small></div><div class="stat"><b>${perfectas}</b><small>repeticiones perfectas</small></div><div class="stat"><b>${total ? Math.round(100 * perfectas / total) : 0}%</b><small>técnica</small></div></div>
+    <div class="stats"><div class="stat"><b>${racha()}</b><small>${racha() === 1 ? "día seguido" : "días seguidos"}</small></div><div class="stat"><b>${perfectas}</b><small>repeticiones perfectas</small></div><div class="stat"><b>${total ? Math.round(100 * perfectas / total) : 0}%</b><small>técnica</small></div></div>
     <div class="sec"><h3>Esta semana</h3><span>${dias.filter(t => d.has(fechaLocal(t))).length}/7 días</span></div>
     <div class="week">${dias.map(t => `<div><i class="${porDia(t) ? "f" : ""}" style="height:${Math.max(6, 90 * porDia(t) / mx)}px"></i>${t.toLocaleDateString("es-ES", { weekday: "narrow" })}</div>`).join("")}</div>
     <div class="sec"><h3>Sesiones con el coach</h3></div>
     ${ses.length ? `<div class="list">${ses.slice(0, 20).map(s => { const e = EJ.find(x => x.coach === s.ejercicio);
       return `<div class="item"><span class="thumb">${e ? img(e) : figura("squat", 0.75)}</span><span><b>${esc(s.nombre)}</b><small>${new Date(s.creado).toLocaleDateString("es-ES", { day: "numeric", month: "short" })} · máx. ${s.reps.length ? Math.max(...s.reps.map(r => r.pico)).toFixed(0) : "–"}°</small></span><span class="go" style="font-weight:700;color:var(--ink)">${s.buenas}/${s.total}</span></div>`; }).join("")}</div>`
-      : `<p class="sub">${st.pro ? "Haz tu primer ejercicio con el coach." : "Con Arco Pro, cada sesión con el coach queda aquí."}</p>`}`;
+      : `<p class="sub">${esPro() ? "Haz tu primer ejercicio con el coach." : "Con Arco Pro, cada sesión con el coach queda aquí."}</p>`}
+    ${clin ? `<div class="sec"><h3>Tu fisio</h3></div><p class="sub" style="margin-bottom:6px">Compartes tu progreso con <b style="color:var(--ink)">${esc(clin.fisio)}</b>${clin.clinica ? ` (${esc(clin.clinica)})` : ""}: qué días haces los ejercicios y, con el coach, repeticiones, correcciones y grados. Nunca el vídeo.</p><button class="link" id="desvincular">Dejar de compartir con mi fisio</button>`
+      : `<button class="link" data-codigo>¿Te ha dado un código tu fisio?</button>`}`;
 }
 
 // ---------- Router ----------
 function render() {
-  const h = location.hash.slice(1) || "hoy";
+  let h = location.hash.slice(1) || "hoy";
+  if (h.startsWith("codigo-")) { abrirCodigo(h.slice(7)); history.replaceState(null, "", "#hoy"); h = "hoy"; }
   const e = h.startsWith("ej-") ? EJ.find(x => x.id === h.slice(3)) : null;
   $("app").innerHTML = e ? vDetalle(e) : h === "ejercicios" ? vEjercicios() : h === "progreso" ? vProgreso() : vHoy();
   const tab = e ? "ejercicios" : ["ejercicios", "progreso"].includes(h) ? h : "hoy";
@@ -395,7 +414,9 @@ function render() {
   document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { filtro = b.dataset.z; render(); });
   document.querySelectorAll("[data-pro]").forEach(b => b.onclick = abrirPro);
   document.querySelectorAll("[data-hecho]").forEach(b => b.onclick = () => { marcar(b.dataset.hecho); render(); });
-  document.querySelectorAll("[data-coach]").forEach(b => b.onclick = () => st.pro ? abrirCoach(EJ.find(x => x.id === b.dataset.coach)) : abrirPro());
+  document.querySelectorAll("[data-codigo]").forEach(b => b.onclick = () => abrirCodigo(""));
+  if ($("desvincular")) $("desvincular").onclick = async () => { await N.paciente.desvincular(); clin = null; render(); };
+  document.querySelectorAll("[data-coach]").forEach(b => b.onclick = () => esPro() ? abrirCoach(EJ.find(x => x.id === b.dataset.coach)) : abrirPro());
 }
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
 
@@ -404,6 +425,25 @@ function abrirPro() { $("pro").classList.add("open"); }
 $("proNo").onclick = () => $("pro").classList.remove("open");
 $("pro").onclick = (ev) => { if (ev.target === $("pro")) $("pro").classList.remove("open"); };
 $("proYes").onclick = () => { st.pro = true; guardar(); $("pro").classList.remove("open"); render(); };
+
+// ---------- Código del fisio ----------
+function abrirCodigo(c) {
+  $("codIn").value = N.limpiarCodigo(c); $("codMsg").textContent = ""; $("codOk").checked = false;
+  $("codigo").classList.add("open");
+}
+$("codNo").onclick = () => $("codigo").classList.remove("open");
+$("codigo").onclick = (ev) => { if (ev.target === $("codigo")) $("codigo").classList.remove("open"); };
+$("codForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  if (!$("codOk").checked) { $("codMsg").textContent = "Marca la casilla para compartir tu progreso."; return; }
+  $("codGo").disabled = true; $("codMsg").textContent = "Comprobando…";
+  try {
+    clin = await N.paciente.canjear($("codIn").value);
+    $("codigo").classList.remove("open"); location.hash = "#hoy"; render();
+  } catch (e) { $("codMsg").textContent = e.message; }
+  finally { $("codGo").disabled = false; }
+};
+N.paciente.estado().then(e => { const antes = JSON.stringify(clin); clin = e; if (JSON.stringify(e) !== antes) render(); });
 
 // ---------- Voz ----------
 let voz = null;
@@ -432,7 +472,7 @@ function anillo(n) {
 const ladoActual = () => cEx.vista === "front" ? lado : ladoFijo;
 function referencia(l) {
   const r = l && Fichas.referencia(YO, cEj.coach, l);
-  return r ? { ref: r.ref, fisio: true } : { ref: C.referenciaEstandar(cEx), fisio: false };
+  return r ? { ref: r.ref, fisio: true } : { ref: C.referenciaEstandar(cEx, nivelActual()), fisio: false };
 }
 
 function abrirCoach(e) {
@@ -454,7 +494,7 @@ $("cClose").onclick = cerrarCoach;
 
 function iconoColocacion() {
   // El móvil apoyado y la persona a 2–3 m, de perfil o de frente.
-  const fig = figura(cEx.vista === "sag" ? "squat" : "shAbd", 0.15, { fondo: false }).replace("<svg ", '<svg x="34" y="8" width="58" height="80" ');
+  const fig = figura(cEx.vista === "front" ? "shAbd" : cEj.anim, cEj.anim === "bridge" ? 0.2 : 0.15, { fondo: false }).replace("<svg ", '<svg x="34" y="8" width="58" height="80" ');
   return `<svg viewBox="0 0 96 96"><rect x="8" y="40" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/>
     <path d="M18 49h14" stroke="#ff4d2e" stroke-width="2.5" stroke-dasharray="3 3"/>${fig}</svg>`;
 }
@@ -463,13 +503,19 @@ function panelInicio() {
   const { fisio } = referencia(front ? lado : "l");
   const p = $("cPanel"); p.hidden = false;
   p.innerHTML = `<h2>Colócate ${esc(cEx.colocacion)}</h2>
-    <div class="place">${iconoColocacion()}<span class="sub" style="margin:0">Apoya el móvil a la altura de la cadera y aléjate 2–3 metros, hasta verte entero. ${front ? "Mira a la cámara." : "Pon de lado a la cámara la pierna que vas a trabajar."}</span></div>
+    <div class="place">${iconoColocacion()}<span class="sub" style="margin:0">${cEj.anim === "bridge" ? "Deja el móvil de pie en el suelo, a unos 2 metros de tu costado, hasta verte entero." : "Apoya el móvil a la altura de la cadera y aléjate 2–3 metros, hasta verte entero."} ${front ? "Mira a la cámara." : "Pon de lado a la cámara la pierna que vas a trabajar."}</span></div>
     ${front ? `<div class="seg"><button data-l="r" class="${lado === "r" ? "on" : ""}">Derecho</button><button data-l="l" class="${lado === "l" ? "on" : ""}">Izquierdo</button></div>` : ""}
+    <p class="lab">Exigencia</p>
+    ${clin ? `<p class="sub" style="margin:4px 0 10px"><b style="color:var(--ink)">${C.NIVELES[nivelActual()].nombre}</b> · la ha fijado ${esc(clin.fisio)}</p>`
+      : `<div class="seg seg3">${Object.entries(C.NIVELES).map(([k, n]) => `<button data-nv="${k}" class="${k === nivelActual() ? "on" : ""}">${n.nombre}</button>`).join("")}</div>
+      <p class="note" style="margin:0 0 6px">${esc(C.NIVELES[nivelActual()].txt)}</p>`}
     <div class="stepper"><button id="menos" aria-label="Menos">−</button><span><b id="objN">${objetivo}</b> repeticiones perfectas</span><button id="mas" aria-label="Más">+</button></div>
     <button class="btn acc" id="cGo">Empezar</button>
+    ${cEx.experimental ? `<p class="note">${esc(cEx.experimental)}</p>` : ""}
     <p class="note">${fisio ? "Usando la referencia que grabó tu fisio." : "Usando el objetivo estándar."} La voz sale por tus cascos si los llevas puestos.</p>
     <button class="link" id="cRef">Modo fisio: grabar una referencia personal</button>`;
   p.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lado = b.dataset.l; panelInicio(); });
+  p.querySelectorAll("[data-nv]").forEach(b => b.onclick = () => { st.nivel = b.dataset.nv; guardar(); panelInicio(); });
   $("menos").onclick = () => { objetivo = Math.max(1, objetivo - 1); $("objN").textContent = objetivo; };
   $("mas").onclick = () => { objetivo = Math.min(30, objetivo + 1); $("objN").textContent = objetivo; };
   $("cGo").onclick = () => empezar("go");
@@ -522,7 +568,7 @@ function crearSesion() {
       if (buenas >= objetivo) { hablar("Serie completada. ¡Muy bien!", false); terminar(); }
     },
     aviso: (msg) => { hablar(msg); cueBreve(msg, "bad"); },
-  });
+  }, { nivel: nivelActual() });
   hablar("¡Vamos!", false); cue("");
 }
 
@@ -541,9 +587,11 @@ function terminar() {
   const buenas = reps.filter(r => r.ok).length, cnt = {};
   for (const r of reps) for (const f of r.fallos) cnt[f.msg] = (cnt[f.msg] || 0) + 1;
   const pico = Math.max(...reps.map(r => r.rasgos.pico));
-  Fichas.addSesion({ pacienteId: YO, ejercicio: cEj.coach, nombre: cEj.nombre, lado: LADO_FICHA[l] || "", version: C.VERSION, objetivo, total: reps.length, buenas, correcciones: cnt,
+  Fichas.addSesion({ pacienteId: YO, ejercicio: cEj.coach, nombre: cEj.nombre, lado: LADO_FICHA[l] || "", version: C.VERSION, nivel: nivelActual(), objetivo, total: reps.length, buenas, correcciones: cnt,
     reps: reps.map(r => ({ pico: +r.rasgos.pico.toFixed(1), dur: +r.rasgos.dur.toFixed(2), ok: r.ok, fallos: r.fallos.map(f => f.tipo) })) });
-  marcar(cEj.id);
+  marcar(cEj.id, false);
+  N.paciente.registrar({ fecha: hoy(), ejercicio: cEj.id, tipo: "coach", datos: { ejercicio: cEj.coach, version: C.VERSION, nivel: nivelActual(), lado: LADO_FICHA[l] || "",
+    objetivo, total: reps.length, buenas, correcciones: cnt, pico: +pico.toFixed(1), reps: reps.map(r => ({ pico: +r.rasgos.pico.toFixed(1), ok: r.ok })) } });
   p.innerHTML = `<h2>${buenas >= objetivo ? "Serie completada" : "Sesión guardada"}</h2>
     <p class="result">${buenas}<small> de ${reps.length} perfectas</small></p>
     <div class="dots">${reps.map(r => `<i class="${r.ok ? "" : "no"}" title="${r.ok ? "Bien" : esc(r.fallos[0]?.msg)}"></i>`).join("")}</div>
