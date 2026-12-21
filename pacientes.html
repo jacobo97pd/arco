@@ -49,7 +49,7 @@
 <body>
 <header>
   <h1>Fichas de pacientes</h1>
-  <a href="index.html">← Goniómetro por cámara</a>
+  <a href="goniometro.html">← Goniómetro por cámara</a>
   <span style="flex:1"></span>
   <button id="exportJson">Copia de seguridad</button>
   <label class="file">Restaurar copia…<input id="importJson" type="file" accept="application/json"></label>
@@ -164,7 +164,7 @@ function patientView(p) {
         <div class="hint">${[age(p.nacimiento), p.motivo, p.lado ? "Lado afectado: " + (F.LADOS[p.lado] || p.lado) : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
       <div class="row" style="margin-top:0">
         <a href="coach.html#p=${encodeURIComponent(p.id)}"><button class="primary">Coach</button></a>
-        <a href="index.html#p=${encodeURIComponent(p.id)}"><button>Medir con cámara</button></a>
+        <a href="goniometro.html#p=${encodeURIComponent(p.id)}"><button>Medir con cámara</button></a>
         <button id="edit">Editar</button>
         <button id="del" class="danger">Eliminar</button>
       </div>

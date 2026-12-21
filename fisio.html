@@ -26,6 +26,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;he
 .logo{font:900 26px/1 Archivo,sans-serif;letter-spacing:-.04em;text-decoration:none}
 .logo i{font-style:normal;color:var(--acc)}.logo small{font:600 14px Inter,sans-serif;color:var(--mut);letter-spacing:0;margin-left:8px}
 .who{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--mut)}
+.who a{color:var(--mut)}@media(max-width:600px){.who a,.who span{display:none}}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:14px;font-weight:700;background:var(--soft)}
 .btn.acc{background:var(--acc);color:#fff}.btn.ink{background:var(--ink);color:var(--bg)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
@@ -152,7 +153,7 @@ async function cargar() {
 }
 
 function pintar() {
-  $("who").innerHTML = yo ? `<span>${esc(yo.nombre)}${yo.clinica ? " · " + esc(yo.clinica) : ""}</span><button class="btn sm" id="salir">Salir</button>` : "";
+  $("who").innerHTML = yo ? `<a href="goniometro.html">Goniómetro</a><a href="pacientes.html">Fichas</a><span>${esc(yo.nombre)}${yo.clinica ? " · " + esc(yo.clinica) : ""}</span><button class="btn sm" id="salir">Salir</button>` : "";
   if ($("salir")) $("salir").onclick = async () => { await N.fisio.salir(); yo = null; pacs = []; location.hash = ""; pintar(); };
   if (!yo) return pintarAuth();
   const h = location.hash.slice(1);

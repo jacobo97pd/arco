@@ -1,4 +1,4 @@
-// Datos de fichas compartidos entre el goniómetro (index.html) y las fichas (pacientes.html).
+// Datos de fichas compartidos entre el goniómetro (goniometro.html) y las fichas (pacientes.html).
 // Prototipo: todo vive en localStorage de este navegador. La versión real necesita servidor cifrado (RGPD art. 9).
 (() => {
   const KEY = "fichas-pacientes-v1";
