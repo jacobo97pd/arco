@@ -1,9 +1,8 @@
-// Conexión con el servidor de la clínica (Supabase).
-// Vacío = modo demo: todo se guarda en este navegador y el flujo fisio → paciente se puede enseñar en un solo dispositivo.
-// Para activarlo de verdad: crear el proyecto en supabase.com (región UE), ejecutar supabase/esquema.sql y pegar aquí
-// la URL del proyecto y la clave pública ("anon"/"publishable"). Esa clave es pública por diseño: el acceso lo limitan
-// las reglas RLS del esquema.
+// Conexión con el servidor de la clínica (Supabase, proyecto en la UE).
+// La clave es la pública ("publishable"): va en la web por diseño. Lo que protege los datos son las reglas RLS y las
+// funciones de supabase/esquema.sql. Nunca poner aquí la clave secreta (sb_secret_… / service_role).
+// Vaciar los dos valores = modo demo (todo en el navegador, sin servidor).
 export default {
-  supabaseUrl: "",
-  supabaseKey: "",
+  supabaseUrl: "https://xpxzdnpdzmxedlqplcmh.supabase.co",
+  supabaseKey: "sb_publishable_nhMmLdwwCeJUE6-APPV0yA_19Ocnx00",
 };

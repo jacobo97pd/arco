@@ -1,5 +1,7 @@
 // Conexión fisio ↔ paciente. La misma interfaz en dos modos:
-//   "nube": Supabase (config.js). Quién ve qué lo deciden las reglas RLS de supabase/esquema.sql.
+//   "nube": Supabase (config.js). Quién ve qué lo deciden las reglas RLS y funciones de supabase/esquema.sql.
+//           El fisio entra con correo y contraseña. El paciente no tiene cuenta: al canjear el código su móvil
+//           recibe una llave (token) y todo lo hace por funciones del servidor que solo aceptan esa llave.
 //   "demo": todo en este navegador, para enseñar el flujo sin servidor (fisio y paciente en el mismo dispositivo).
 // Al servidor solo van números (repeticiones, grados, correcciones). El vídeo de la cámara nunca sale del móvil.
 import CONFIG from "./config.js";
@@ -21,16 +23,12 @@ const clientes = {};
 async function cliente(rol) {
   if (!clientes[rol]) {
     const { createClient } = await import(SUPABASE);
-    clientes[rol] = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, { auth: { storageKey: "arco-" + rol, persistSession: true } });
+    clientes[rol] = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey,
+      rol === "fisio" ? { auth: { storageKey: "arco-fisio", persistSession: true } } : { auth: { persistSession: false, autoRefreshToken: false } });
   }
   return clientes[rol];
 }
-async function anonimo() {
-  const c = await cliente("paciente");
-  const { data } = await c.auth.getSession();
-  if (!data.session) { const { error } = await c.auth.signInAnonymously(); if (error) throw error; }
-  return c;
-}
+const rpcPaciente = async (fn, args) => ok(await (await cliente("paciente")).rpc(fn, args));
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 
 // ---------- Demo: una "base de datos" en localStorage ----------
@@ -38,7 +36,7 @@ const DK = "arco-demo-clinica";
 const demo = () => { const d = leer(DK) || {}; d.pacientes ||= []; d.registros ||= []; return d; };
 
 // ======================================================= Paciente
-// Vínculo local: { pacienteId, codigo, estado (último plan visto), cola (registros pendientes de enviar) }
+// Vínculo local: { pacienteId, token (llave del móvil, modo nube), codigo, estado (último plan visto), cola (pendientes de enviar) }
 const LK = "arco-clinica";
 let enviando = false;
 
@@ -48,17 +46,17 @@ export const paciente = {
   async canjear(codigo) {
     codigo = limpiarCodigo(codigo);
     if (codigo.length < 6) throw new Error("El código tiene 6 caracteres.");
-    let id;
+    let id, token;
     if (MODO === "demo") {
       const d = demo(), p = d.pacientes.find(x => x.codigo === codigo);
       if (!p) throw new Error("Ese código no existe. Revísalo con tu fisio.");
       p.vinculado = true; escribir(DK, d); id = p.id;
     } else {
-      const c = await anonimo();
-      id = ok(await c.rpc("canjear_codigo", { c: codigo }));
-      if (!id) throw new Error("Ese código no existe. Revísalo con tu fisio.");
+      const r = await rpcPaciente("canjear_codigo", { c: codigo });
+      if (!r) throw new Error("Ese código no existe. Revísalo con tu fisio.");
+      id = r.paciente_id; token = r.token;
     }
-    escribir(LK, { pacienteId: id, codigo, cola: [] });
+    escribir(LK, { pacienteId: id, token, codigo, cola: [] });
     return this.estado();
   },
 
@@ -73,9 +71,8 @@ export const paciente = {
         if (!p) { localStorage.removeItem(LK); return null; }
         e = { nombre: p.nombre, fisio: d.fisio?.nombre || "Tu fisio", clinica: d.fisio?.clinica || "", plan: p.plan, nivel: p.nivel, mensaje: p.mensaje || "" };
       } else {
-        const c = await anonimo();
-        e = ok(await c.rpc("mi_plan"));
-        if (!e) { localStorage.removeItem(LK); return null; }
+        e = await rpcPaciente("mi_plan", { t: L.token });
+        if (!e) { localStorage.removeItem(LK); return null; }   // el fisio generó un código nuevo o borró la ficha
       }
       const L2 = leer(LK) || L; L2.estado = e; escribir(LK, L2);
       this.enviarCola();
@@ -97,17 +94,21 @@ export const paciente = {
     if (!L?.cola?.length || enviando) return;
     enviando = true;
     try {
-      const filas = L.cola.map(r => ({ paciente_id: L.pacienteId, fecha: r.fecha, ejercicio: r.ejercicio, tipo: r.tipo, datos: r.datos ?? null, creado: r.creado }));
-      if (MODO === "demo") { const d = demo(); d.registros.push(...filas.map(f => ({ id: crypto.randomUUID(), ...f }))); escribir(DK, d); }
-      else { const c = await anonimo(); ok(await c.from("registros").insert(filas)); }
+      const filas = L.cola.slice(0, 50).map(r => ({ fecha: r.fecha, ejercicio: r.ejercicio, tipo: r.tipo, datos: r.datos ?? null, creado: r.creado }));
+      if (MODO === "demo") { const d = demo(); d.registros.push(...filas.map(f => ({ id: crypto.randomUUID(), paciente_id: L.pacienteId, ...f }))); escribir(DK, d); }
+      else await rpcPaciente("registrar", { t: L.token, filas });
       const L2 = leer(LK); if (L2) { L2.cola = L2.cola.slice(filas.length); escribir(LK, L2); }
-    } catch { /* sin conexión: se reintenta en el próximo registro o al abrir la app */ }
+      if (L.cola.length > 50) setTimeout(() => this.enviarCola(), 0);
+    } catch (e) {
+      if (/llave no válida/.test(e.message)) localStorage.removeItem(LK);   // ya no está vinculado
+      /* sin conexión: se reintenta en el próximo registro o al abrir la app */
+    }
     finally { enviando = false; }
   },
 
   async desvincular() {
     try {
-      if (MODO === "nube") { const c = await anonimo(); await c.rpc("desvincular"); }
+      if (MODO === "nube") { const L = leer(LK); if (L?.token) await rpcPaciente("desvincular", { t: L.token }); }
       else { const L = leer(LK), d = demo(), p = d.pacientes.find(x => x.id === L?.pacienteId); if (p) { p.vinculado = false; escribir(DK, d); } }
     } catch {}
     localStorage.removeItem(LK);
@@ -137,7 +138,8 @@ export const fisio = {
   async registrar({ nombre, clinica, email, pass }) {
     if (MODO === "demo") { const d = demo(); d.fisio = { id: "demo", nombre, clinica, email }; escribir(DK, d); return d.fisio; }
     const c = await cliente("fisio");
-    const data = ok(await c.auth.signUp({ email, password: pass, options: { data: { nombre, clinica } } }));
+    const data = ok(await c.auth.signUp({ email, password: pass,
+      options: { data: { nombre, clinica }, emailRedirectTo: new URL("fisio.html", location.href).href } }));
     if (!data.session) return { confirmar: true };
     return perfil(c, data.user);
   },
@@ -162,7 +164,6 @@ export const fisio = {
       const c = await cliente("fisio");
       ps = ok(await c.from("pacientes").select("*").order("creado", { ascending: false }));
       rs = ok(await c.from("registros").select("*").gte("fecha", desde).order("creado"));
-      ps = ps.map(p => ({ ...p, vinculado: !!p.usuario }));
     }
     return ps.map(p => ({ ...p, registros: rs.filter(r => r.paciente_id === p.id) }));
   },
@@ -193,7 +194,7 @@ export const fisio = {
   // Código nuevo: el anterior deja de valer y el paciente tendrá que introducir el nuevo.
   async renovarCodigo(id) {
     if (MODO === "demo") { const d = demo(), p = d.pacientes.find(x => x.id === id); p.codigo = nuevoCodigo(); p.vinculado = false; escribir(DK, d); return p; }
-    return ok(await (await cliente("fisio")).from("pacientes").update({ codigo: nuevoCodigo(), usuario: null }).eq("id", id).select().single());
+    return ok(await (await cliente("fisio")).rpc("renovar_codigo", { pid: id, nuevo: nuevoCodigo() }));
   },
 
   async borrar(id) {
