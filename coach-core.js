@@ -16,6 +16,8 @@ const nivelDe = (n) => NIVELES[n] || NIVELES.normal;
 
 // Cada ejercicio: vista, ángulo principal (el que marca la repetición) y ángulos secundarios
 // (compensaciones). tol = margen mínimo en grados sobre lo que hizo el paciente en la referencia.
+// necesita = partes del cuerpo que tienen que verse (motor.js ZONAS); el resto puede quedar fuera de la imagen.
+// sinCaderas = se puede hacer sentado y cerca: si no se ve la cadera, mide contra la línea de los hombros.
 export const EJERCICIOS = {
   sentadilla: {
     nombre: "Sentadilla", vista: "sag", principal: "rodilla", ampMin: 30, ficha: "Flexión rodilla", error: "±7°",
@@ -23,6 +25,8 @@ export const EJERCICIOS = {
     animo: { poco: "Muy bien. Si puedes, baja un poquito más", mucho: "Bien. No hace falta bajar tanto" },
     secundarios: [{ k: "tronco", tol: 10, msg: "Pecho más erguido", animo: "Genial. Intenta llevar el pecho un poco más arriba" }],
     colocacion: "de perfil",
+    necesita: ["hombros", "caderas", "rodillas", "tobillos"],
+    encuadre: "Apoya el móvil a la altura de la cadera, a 2–3 metros. Tienen que verse de los hombros a los tobillos; la cabeza puede quedar fuera. Si lo necesitas, apóyate en el respaldo de una silla.",
     estandar: { pico: 95, reposo: 5, dur: 3, sec: { tronco: 35 } },
   },
   zancada: {
@@ -32,6 +36,8 @@ export const EJERCICIOS = {
     animo: { poco: "Muy bien. Si puedes, baja un poco más", mucho: "Bien. No hace falta bajar tanto" },
     secundarios: [{ k: "tronco", tol: 10, msg: "Tronco recto, no te inclines", animo: "Bien. Intenta mantener el tronco recto" }],
     colocacion: "de perfil",
+    necesita: ["hombros", "caderas", "rodillas", "tobillos"],
+    encuadre: "Apoya el móvil a la altura de la cadera, a 2–3 metros. Tienen que verse de los hombros a los tobillos; la cabeza puede quedar fuera.",
     estandar: { pico: 90, reposo: 5, dur: 3, sec: { tronco: 12 } },
   },
   abdHombro: {
@@ -43,6 +49,8 @@ export const EJERCICIOS = {
       { k: "codo", tol: 15, msg: "Mantén el brazo estirado", animo: "Genial. Intenta estirar el brazo" },
     ],
     colocacion: "de frente",
+    necesita: ["hombros", "brazo"], sinCaderas: true,
+    encuadre: "Puedes hacerlo de pie o sentado. Basta con que se te vea de cintura para arriba, con el brazo entero; a 1–2 metros suele bastar. Si además se ve la cadera, vigilo también que no inclines el tronco.",
     estandar: { pico: 150, reposo: 10, dur: 4, sec: { inclTronco: 5, codo: 12 } },
   },
   abdCadera: {
@@ -54,6 +62,8 @@ export const EJERCICIOS = {
       { k: "rodillaF", tol: 12, msg: "Mantén la pierna estirada", animo: "Genial. Intenta estirar la pierna" },
     ],
     colocacion: "de frente",
+    necesita: ["hombros", "caderas", "rodillas", "tobillos"],
+    encuadre: "De pie, apoyado en una silla o en la pared si lo necesitas. Apoya el móvil a la altura de la cadera, a 2–3 metros: tienen que verse de los hombros a los tobillos.",
     estandar: { pico: 35, reposo: 5, dur: 3, sec: { inclTronco: 5, rodillaF: 8 } },
   },
   puente: {
@@ -63,6 +73,8 @@ export const EJERCICIOS = {
     animo: { poco: "Muy bien. Intenta subir la cadera un poco más", mucho: "Bien. Sin arquear la espalda" },
     secundarios: [],
     colocacion: "de perfil, tumbado boca arriba",
+    necesita: ["hombros", "caderas", "rodillas"],
+    encuadre: "Deja el móvil de pie en el suelo, a unos 2 metros de tu costado. Tienen que verse hombros, cadera y rodillas; la cabeza y los pies pueden quedar fuera.",
     estandar: { pico: 178, reposo: 140, dur: 3, sec: {} },
   },
   talones: {
@@ -75,6 +87,8 @@ export const EJERCICIOS = {
       { k: "tronco", tol: 10, msg: "No te inclines hacia delante", animo: "Bien. Intenta no inclinarte" },
     ],
     colocacion: "de perfil",
+    necesita: ["hombros", "caderas", "rodillas", "tobillos", "pies"],
+    encuadre: "Apoya el móvil bajo, a la altura de las rodillas, a 2–3 metros. Tienen que verse de los hombros a los pies, con los pies bien a la vista. Apóyate en una silla si lo necesitas.",
     estandar: { pico: 32, reposo: 3, dur: 2.5, sec: { rodilla: 5, tronco: 5 } },
   },
 };

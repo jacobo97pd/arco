@@ -2,7 +2,7 @@
 // Lo usan el coach (navegador) y la evaluación con el dataset (Node), para que ambos midan exactamente igual.
 // Convenciones validadas con captura de movimiento (REHAB24-6): ver validacion/analizar.py.
 
-export const P = { lS:11, rS:12, lE:13, rE:14, lW:15, rW:16, lH:23, rH:24, lK:25, rK:26, lA:27, rA:28, lHe:29, rHe:30, lT:31, rT:32 };
+export const P = { nose:0, lS:11, rS:12, lE:13, rE:14, lW:15, rW:16, lH:23, rH:24, lK:25, rK:26, lA:27, rA:28, lHe:29, rHe:30, lT:31, rT:32 };
 export const MIN_VIS = 0.6;
 export const PERFIL_MAX = 0.18, FRENTE_MIN = 0.45;
 
@@ -35,6 +35,35 @@ export function ratioAnchura(g) {
   return (Math.abs(g.lS.x - g.rS.x) + Math.abs(g.lH.x - g.rH.x)) / 2 / torso;
 }
 export const colocado = (vista, ratio) => vista === "sag" ? ratio <= PERFIL_MAX : ratio >= FRENTE_MIN;
+
+// Qué partes del cuerpo se ven bien (visibilidad ≥ MIN_VIS). lado: el que se ejercita o mira a la cámara;
+// null = vale cualquiera de los dos (de perfil, antes de saber qué lado mira a la cámara).
+// De frente hacen falta los dos hombros y las dos caderas; de perfil basta con el lado cercano.
+export const ZONAS = { cabeza: "la cabeza", hombros: "los hombros", brazo: "el brazo", caderas: "la cadera", rodillas: "las rodillas", tobillos: "los tobillos", pies: "los pies" };
+export function zonas(g, vista, lado) {
+  const ok = (k) => g[k]?.v >= MIN_VIS;
+  const lados = lado ? [lado] : ["l", "r"];
+  const alguno = (...ks) => lados.some(s => ks.every(k => ok(s + k)));
+  return {
+    cabeza: ok("nose"),
+    hombros: vista === "front" ? ok("lS") && ok("rS") : alguno("S"),
+    brazo: alguno("E", "W"),
+    caderas: vista === "front" ? ok("lH") && ok("rH") : alguno("H"),
+    rodillas: alguno("K"),
+    tobillos: alguno("A"),
+    pies: alguno("He", "T"),
+  };
+}
+
+// De frente sin las caderas a la vista (sentado y cerca del móvil): se ven los dos hombros y están anchos
+// comparados con la distancia nariz–hombros (de perfil esa anchura casi desaparece).
+export function deFrenteSinCaderas(g) {
+  if (!(g.lS.v >= MIN_VIS && g.rS.v >= MIN_VIS)) return false;
+  if (!(g.nose.v >= MIN_VIS)) return true;
+  return Math.abs(g.lS.x - g.rS.x) / (Math.abs(g.mS.y - g.nose.y) || 1) >= 1;
+}
+// Eje del tronco sin caderas: perpendicular a la línea de los hombros, hacia abajo.
+const ejeHombros = (g) => { const u = vec(g.lS, g.rS); const d = { x: -u.y, y: u.x }; return d.y < 0 ? { x: -d.x, y: -d.y } : d; };
 
 // Ángulos. lado: "l" o "r" (de perfil, el lado que mira a la cámara; de frente, el que se ejercita).
 // Cada uno devuelve grados, o null si algún punto no se ve bien.
@@ -69,8 +98,15 @@ export const ANGULOS = {
 };
 
 // Todos los ángulos de una vista para un lado.
-export function medir(g, vista, lado) {
+// sinCaderas (solo de frente): la abducción de hombro se mide contra la línea de los hombros y no se puede
+// vigilar la inclinación del tronco. Sin esta opción mide exactamente igual que en la validación.
+export function medir(g, vista, lado, { sinCaderas = false } = {}) {
   const out = {};
   for (const [k, a] of Object.entries(ANGULOS)) if (a.vista === vista) out[k] = a.f(g, lado);
+  if (sinCaderas && vista === "front") {
+    const S = g[lado + "S"], E = g[lado + "E"];
+    out.hombroAbd = [g.lS, g.rS, S, E].every(q => q?.v >= MIN_VIS) ? between(ejeHombros(g), vec(S, E)) : null;
+    out.inclTronco = out.caderaAbd = out.rodillaF = null;
+  }
   return out;
 }

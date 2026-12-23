@@ -174,6 +174,12 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
 .aviso-ios{background:var(--soft);border-radius:18px;padding:12px 14px;margin:0 0 16px;font-size:14px;color:var(--mut)}
 .aviso-ios b{color:var(--ink)}.aviso-ios .link{margin:0;min-height:0;line-height:1.6;display:block}
 .dots i.tip{background:var(--mid,#ffc9bd)}
+.zonas{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.zonas span{padding:6px 11px;border-radius:99px;font-size:13px;font-weight:600;background:var(--soft);color:var(--mut)}
+.zonas span.si{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.zonas span.no{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.zonas span.opc{opacity:.5;font-weight:500}
+.zst{font-size:14px;font-weight:600;margin:6px 0 0;min-height:1.4em}.zst.bad{color:var(--acc)}.zst.ok{color:var(--ok)}
 .intro{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 22px);max-width:480px;margin:0 auto}
 .intro .stagebox{position:relative;flex:1;min-height:0;border-radius:32px;background:var(--soft);overflow:hidden;margin:14px 0 22px}
 .intro h1{font-size:clamp(38px,11vw,52px);line-height:1;font-weight:900}
@@ -570,6 +576,21 @@ let cEj = null, cEx = null, lado = "r", objetivo = 10, modo = null, sesion = nul
 let depth = 0, ratio = null, lastT = -1, wake = null, avisoColoc = 0, cueColoc = false, cueTimer = 0, corriendo = false, tipN = -9, tipTxt = "";
 const ANIMO = ["¡Muy bien!", "Genial", "Eso es", "¡Sigue así!"];
 const conAnimo = () => !!C.NIVELES[nivelActual()].animo;   // modo suave: anima en vez de corregir y cuenta todas
+// Partes del cuerpo: cada ejercicio pide solo las que necesita (coach-core "necesita"); antes de empezar se ve en vivo cuáles detecta.
+const ETIQ = { cabeza: "Cabeza", hombros: "Hombros", brazo: "Brazo", caderas: "Cadera", rodillas: "Rodillas", tobillos: "Tobillos", pies: "Pies" };
+const nombreZona = (k) => k === "brazo" && cEx.vista === "front" ? `${M.ZONAS.brazo} ${LADO_TXT[lado]}` : M.ZONAS[k];
+const listaZonas = (ks) => { const w = ks.map(nombreZona); return w.length < 2 ? w[0] : w.slice(0, -1).join(", ") + " ni " + w.at(-1); };
+let zonasT = 0;
+function pintarZonas(z, faltan, orient, sinCad, now) {
+  const el = $("cZonas"); if (!el || now - zonasT < 250) return; zonasT = now;
+  if (!z) { el.innerHTML = `<p class="zst bad">Todavía no te veo. Ponte delante de la cámara.</p>`; return; }
+  const nec = new Set(cEx.necesita || []);
+  const chips = Object.keys(ETIQ).map(k => `<span class="${z[k] ? "si" : nec.has(k) ? "no" : "opc"}">${z[k] ? "✓" : nec.has(k) ? "✗" : "–"} ${ETIQ[k]}</span>`).join("");
+  const est = faltan.length ? `<p class="zst bad">Falta que se vea ${esc(listaZonas(faltan))}.</p>`
+    : !orient ? `<p class="zst bad">Te veo. Ahora ponte ${esc(cEx.colocacion.split(",")[0])}.</p>`
+    : `<p class="zst ok">Te veo bien: ya puedes empezar.${sinCad ? " Sin la cadera a la vista no vigilo si inclinas el tronco." : ""}</p>`;
+  el.innerHTML = `<div class="zonas">${chips}</div>${est}`;
+}
 const LADO_TXT = { l: "izquierdo", r: "derecho" }, LADO_FICHA = { l: "izq", r: "der" };
 
 function cue(t, k = "") { $("cue").textContent = t; $("cue").className = "cue " + k; }
@@ -617,7 +638,9 @@ function panelInicio() {
   const { fisio, obj } = referencia(front ? lado : "l");
   const p = $("cPanel"); p.hidden = false;
   p.innerHTML = `<h2>Colócate ${esc(cEx.colocacion)}</h2>
-    <div class="place">${iconoColocacion()}<span class="sub" style="margin:0">${cEj.anim === "bridge" ? "Deja el móvil de pie en el suelo, a unos 2 metros de tu costado, hasta verte entero." : "Apoya el móvil a la altura de la cadera y aléjate 2–3 metros, hasta verte entero."} ${front ? "Mira a la cámara." : "Pon de lado a la cámara la pierna que vas a trabajar."}</span></div>
+    <div class="place">${iconoColocacion()}<span class="sub" style="margin:0">${esc(cEx.encuadre || "Apoya el móvil a la altura de la cadera y aléjate 2–3 metros, hasta verte entero.")} ${front ? "Mira a la cámara." : "Pon de lado a la cámara la pierna que vas a trabajar."}</span></div>
+    <p class="lab" style="margin-top:4px">Lo que veo ahora</p>
+    <div id="cZonas"><p class="zst">Encendiendo la cámara…</p></div>
     ${front ? `<div class="seg"><button data-l="r" class="${lado === "r" ? "on" : ""}">Derecho</button><button data-l="l" class="${lado === "l" ? "on" : ""}">Izquierdo</button></div>` : ""}
     <p class="lab">Exigencia</p>
     ${clin ? `<p class="sub" style="margin:4px 0 10px"><b style="color:var(--ink)">${C.NIVELES[nivelActual()].nombre}</b> · la ha fijado ${esc(clin.fisio)}</p>`
@@ -737,16 +760,21 @@ function bucle() {
   ctx.clearRect(0, 0, W, H);
   if (cuenta) { const s = Math.ceil((cuenta - now) / 1000); $("big").textContent = s > 0 && s <= 3 ? s : ""; }
   const lm = res.landmarks?.[0], wl = res.worldLandmarks?.[0];
-  if (!lm) { if (modo) { cue("No te veo: aléjate un poco", "bad"); cueColoc = true; } return; }
+  if (!lm) { if (modo) { cue("No te veo: aléjate un poco", "bad"); cueColoc = true; } else pintarZonas(null, [], false, false, now); return; }
   dibujo.drawConnectors(lm, Pose.POSE_CONNECTIONS, { color: "rgba(255,255,255,.85)", lineWidth: 5 });
   dibujo.drawLandmarks(lm, { color: "#ff4d2e", radius: 4 });
   const g = M.esqueleto(i => ({ x: lm[i].x * W, y: lm[i].y * H, v: lm[i].visibility ?? 1 }));
   if (wl) depth += 0.2 * (M.difProfundidad(i => wl[i].z) - depth);
   const r = M.ratioAnchura(g); ratio = ratio === null ? r : ratio + 0.15 * (r - ratio);
-  const col = M.colocado(cEx.vista, ratio);
-  if (!modo) return;
+  // Solo hace falta ver lo que pide el ejercicio. El hombro se puede hacer sentado y cerca: sin cadera, mide contra los hombros.
+  const z = M.zonas(g, cEx.vista, cEx.vista === "front" ? lado : ladoFijo);
+  const sinCad = !!cEx.sinCaderas && !z.caderas, faltan = (cEx.necesita || []).filter(k => !z[k]);
+  const orient = sinCad ? M.deFrenteSinCaderas(g) : M.colocado(cEx.vista, ratio), col = orient && !faltan.length;
+  if (!modo) { pintarZonas(z, faltan, orient, sinCad, now); return; }
   if (!col) {
-    const t = cEx.vista === "sag" ? (ratio >= M.FRENTE_MIN ? "Gírate de lado" : "Gira un poco más, de perfil") : (ratio <= M.PERFIL_MAX ? "Ponte de frente" : "Gira un poco, de frente");
+    const t = faltan.length ? `No veo ${listaZonas(faltan)}: aléjate un poco`
+      : sinCad ? "Ponte de frente"
+      : cEx.vista === "sag" ? (ratio >= M.FRENTE_MIN ? "Gírate de lado" : "Gira un poco más, de perfil") : (ratio <= M.PERFIL_MAX ? "Ponte de frente" : "Gira un poco, de frente");
     cue(t, "bad"); cueColoc = true;
     if (now - avisoColoc > 6000) { hablar(t); avisoColoc = now; }
   } else if (cueColoc) { cue(""); cueColoc = false; }
@@ -757,7 +785,7 @@ function bucle() {
     if (cEx.vista === "sag") ladoFijo = nearHist.filter(x => x === "l").length > nearHist.length / 2 ? "l" : "r";
     cuenta = 0; $("big").textContent = ""; crearSesion(); return;
   }
-  sesion?.push(now / 1000, M.medir(g, cEx.vista, ladoActual()), col);
+  sesion?.push(now / 1000, M.medir(g, cEx.vista, ladoActual(), { sinCaderas: sinCad }), col);
 }
 
 // ---------- Bienvenida (solo la primera vez) ----------
