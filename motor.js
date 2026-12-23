@@ -47,7 +47,7 @@ export function zonas(g, vista, lado) {
   return {
     cabeza: ok("nose"),
     hombros: vista === "front" ? ok("lS") && ok("rS") : alguno("S"),
-    brazo: alguno("E", "W"),
+    brazo: alguno("E"),   // hasta el codo: la mano puede salirse por arriba al levantar el brazo
     caderas: vista === "front" ? ok("lH") && ok("rH") : alguno("H"),
     rodillas: alguno("K"),
     tobillos: alguno("A"),
@@ -62,8 +62,10 @@ export function deFrenteSinCaderas(g) {
   if (!(g.nose.v >= MIN_VIS)) return true;
   return Math.abs(g.lS.x - g.rS.x) / (Math.abs(g.mS.y - g.nose.y) || 1) >= 1;
 }
-// Eje del tronco sin caderas: perpendicular a la línea de los hombros, hacia abajo.
-const ejeHombros = (g) => { const u = vec(g.lS, g.rS); const d = { x: -u.y, y: u.x }; return d.y < 0 ? { x: -d.x, y: -d.y } : d; };
+// Eje del tronco sin caderas: la vertical de la imagen (persona sentada erguida y móvil recto).
+// Con REHAB24-6 se desvía 1–3° del eje hombros–caderas; la perpendicular a la línea de los hombros se
+// desviaba 6–12°, porque el hombro sube al levantar el brazo e inclina esa línea.
+const ABAJO = { x: 0, y: 1 };
 
 // Ángulos. lado: "l" o "r" (de perfil, el lado que mira a la cámara; de frente, el que se ejercita).
 // Cada uno devuelve grados, o null si algún punto no se ve bien.
@@ -98,14 +100,14 @@ export const ANGULOS = {
 };
 
 // Todos los ángulos de una vista para un lado.
-// sinCaderas (solo de frente): la abducción de hombro se mide contra la línea de los hombros y no se puede
+// sinCaderas (solo de frente): la abducción de hombro se mide contra la vertical de la imagen y no se puede
 // vigilar la inclinación del tronco. Sin esta opción mide exactamente igual que en la validación.
 export function medir(g, vista, lado, { sinCaderas = false } = {}) {
   const out = {};
   for (const [k, a] of Object.entries(ANGULOS)) if (a.vista === vista) out[k] = a.f(g, lado);
   if (sinCaderas && vista === "front") {
     const S = g[lado + "S"], E = g[lado + "E"];
-    out.hombroAbd = [g.lS, g.rS, S, E].every(q => q?.v >= MIN_VIS) ? between(ejeHombros(g), vec(S, E)) : null;
+    out.hombroAbd = [g.lS, g.rS, S, E].every(q => q?.v >= MIN_VIS) ? between(ABAJO, vec(S, E)) : null;
     out.inclTronco = out.caderaAbd = out.rodillaF = null;
   }
   return out;

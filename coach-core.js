@@ -50,7 +50,7 @@ export const EJERCICIOS = {
     ],
     colocacion: "de frente",
     necesita: ["hombros", "brazo"], sinCaderas: true,
-    encuadre: "Puedes hacerlo de pie o sentado. Basta con que se te vea de cintura para arriba, con el brazo entero; a 1–2 metros suele bastar. Si además se ve la cadera, vigilo también que no inclines el tronco.",
+    encuadre: "Puedes hacerlo de pie o sentado. Deja el móvil recto, de pie, a 1–2 metros: basta con que se te vea de cintura para arriba, hasta el codo. Si además se ve la cadera, vigilo también que no inclines el tronco.",
     estandar: { pico: 150, reposo: 10, dur: 4, sec: { inclTronco: 5, codo: 12 } },
   },
   abdCadera: {
@@ -164,7 +164,7 @@ export function referenciaEstandar(ex, nivel, obj) {
   const pico = o > 0 ? Math.min(L.max, Math.max(L.min, o)) : e.reposo + (e.pico - e.reposo) * nivelDe(nivel).rango;
   const sec = {};
   for (const s of ex.secundarios) sec[s.k] = e.sec[s.k] != null ? { media: e.sec[s.k], sd: 3 } : null;
-  return { version: VERSION, n: 0, estandar: true, nivel: nivel || "normal", objetivo: o > 0 ? pico : null, pico, sdPico: 4, reposo: e.reposo, dur: e.dur, sdDur: 0.4, sec, curva: null };
+  return { version: VERSION, n: 0, estandar: true, nivel: nivel || "normal", objetivo: o > 0 ? pico : null, sinTecho: !(o > 0) && !!nivelDe(nivel).animo, pico, sdPico: 4, reposo: e.reposo, dur: e.dur, sdDur: 0.4, sec, curva: null };
 }
 
 // Juzga una repetición contra la referencia. Devuelve la lista de fallos, del más importante al menos.
@@ -177,7 +177,8 @@ export function juzgar(r, ref, ex, nivel) {
   const tolPoco = Math.max(8, 0.12 * amp, 2 * ref.sdPico) * N.tol;
   const tolMucho = Math.max(15, 0.2 * amp, 2 * ref.sdPico) * N.tol;
   if (r.pico < ref.pico - tolPoco) fallos.push({ tipo: "recorrido corto", msg: ex.poco, animo: ex.animo?.poco, exceso: (ref.pico - tolPoco - r.pico) / tolPoco });
-  else if (r.pico > ref.pico + tolMucho) fallos.push({ tipo: "recorrido excesivo", msg: ex.mucho, animo: ex.animo?.mucho, exceso: (r.pico - ref.pico - tolMucho) / tolMucho });
+  // En suave, sin límite del fisio, pasar del objetivo estándar no es un fallo.
+  else if (!ref.sinTecho && r.pico > ref.pico + tolMucho) fallos.push({ tipo: "recorrido excesivo", msg: ex.mucho, animo: ex.animo?.mucho, exceso: (r.pico - ref.pico - tolMucho) / tolMucho });
   // Compensaciones
   for (const s of ex.secundarios) {
     const v = r.sec[s.k], R = ref.sec[s.k];
