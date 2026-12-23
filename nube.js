@@ -69,7 +69,7 @@ export const paciente = {
       if (MODO === "demo") {
         const d = demo(), p = d.pacientes.find(x => x.id === L.pacienteId);
         if (!p) { localStorage.removeItem(LK); return null; }
-        e = { nombre: p.nombre, fisio: d.fisio?.nombre || "Tu fisio", clinica: d.fisio?.clinica || "", plan: p.plan, nivel: p.nivel, mensaje: p.mensaje || "" };
+        e = { nombre: p.nombre, fisio: d.fisio?.nombre || "Tu fisio", clinica: d.fisio?.clinica || "", codigo: p.codigo, plan: p.plan, nivel: p.nivel, mensaje: p.mensaje || "", ficha: p.ficha || {} };
       } else {
         e = await rpcPaciente("mi_plan", { t: L.token });
         if (!e) { localStorage.removeItem(LK); return null; }   // el fisio generó un código nuevo o borró la ficha
@@ -78,6 +78,16 @@ export const paciente = {
       this.enviarCola();
       return e;
     } catch { return L.estado || null; }
+  },
+
+  // Datos personales (edad, altura, peso…): los comparte con su fisio, que también puede editarlos.
+  async misDatos(f) {
+    const L = leer(LK);
+    if (!L?.pacienteId) return null;
+    if (MODO === "demo") { const d = demo(), p = d.pacientes.find(x => x.id === L.pacienteId); if (p) { p.ficha = f; escribir(DK, d); } }
+    else await rpcPaciente("mis_datos", { t: L.token, f });
+    const L2 = leer(LK); if (L2?.estado) { L2.estado.ficha = f; escribir(LK, L2); }
+    return f;
   },
 
   // r: { fecha, ejercicio, tipo: "hecho" | "coach", datos }. Se encola y se envía en cuanto hay conexión.
@@ -168,8 +178,8 @@ export const fisio = {
     return ps.map(p => ({ ...p, registros: rs.filter(r => r.paciente_id === p.id) }));
   },
 
-  async crearPaciente({ nombre, plan = [], nivel = "normal", mensaje = "" }) {
-    const fila = { nombre, plan, nivel, mensaje, codigo: nuevoCodigo() };
+  async crearPaciente({ nombre, plan = [], nivel = "normal", mensaje = "", ficha = {} }) {
+    const fila = { nombre, plan, nivel, mensaje, ficha, codigo: nuevoCodigo() };
     if (MODO === "demo") {
       const d = demo(); const p = { id: crypto.randomUUID(), ...fila, vinculado: false, creado: new Date().toISOString() };
       d.pacientes.unshift(p); escribir(DK, d); return p;

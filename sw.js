@@ -2,7 +2,7 @@
 //  · Páginas y código propios: primero la red (siempre la última versión); sin conexión, la copia guardada.
 //  · Vídeos, imágenes, el modelo de MediaPipe y librerías de CDN: primero la copia guardada (no cambian).
 //  · El servidor de la clínica (Supabase) nunca se guarda: siempre red.
-const VERSION = "arco-v2";
+const VERSION = "arco-v3";
 const BASE = ["app.html", "motor.js", "coach-core.js", "catalogo.js", "nube.js", "config.js", "fichas.js", "manifest.webmanifest", "icons/arco-192.png"];
 const FIJOS = /\.(mp4|jpg|png|task|wasm)$|cdn\.jsdelivr\.net|storage\.googleapis\.com|fonts\.(googleapis|gstatic)\.com/;
 

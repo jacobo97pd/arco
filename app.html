@@ -67,7 +67,7 @@ a{color:inherit;text-decoration:none}
 .card b{display:block;font-weight:600;margin-top:8px;line-height:1.25}
 .card small{color:var(--mut);font-size:13px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.tabs nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabs nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0 8px;font-size:12px;font-weight:600;color:var(--mut)}
 .tabs a.on{color:var(--ink)}
 .tabs svg{width:24px;height:24px}
@@ -167,6 +167,13 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
 .perfil button{min-height:60px;border-radius:18px;background:var(--soft);font-weight:600;font-size:17px;text-align:left;padding:0 20px}
 .perfil button:active{background:var(--acc);color:#fff}
 .lab{font-weight:700;margin:14px 0 0}
+.datos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.dato{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+.dato.ancho{grid-column:1/-1}
+.dato input,.dato select{width:100%;height:48px;border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--soft);color:var(--ink);font:400 16px Inter,sans-serif}
+.aviso-ios{background:var(--soft);border-radius:18px;padding:12px 14px;margin:0 0 16px;font-size:14px;color:var(--mut)}
+.aviso-ios b{color:var(--ink)}.aviso-ios .link{margin:0;min-height:0;line-height:1.6;display:block}
+.dots i.tip{background:var(--mid,#ffc9bd)}
 .intro{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 22px);max-width:480px;margin:0 auto}
 .intro .stagebox{position:relative;flex:1;min-height:0;border-radius:32px;background:var(--soft);overflow:hidden;margin:14px 0 22px}
 .intro h1{font-size:clamp(38px,11vw,52px);line-height:1;font-weight:900}
@@ -182,6 +189,7 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
   <a href="#hoy" data-t="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoy</a>
   <a href="#ejercicios" data-t="ejercicios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Ejercicios</a>
   <a href="#progreso" data-t="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progreso</a>
+  <a href="#yo" data-t="yo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Tú</a>
 </nav></div>
 
 <div class="sheet" id="pro"><div>
@@ -207,6 +215,7 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
     <p class="sub" style="margin:10px 0 14px">Tu fisio te ha dado un código de 6 letras. Con él verás el plan que te ha preparado y el coach queda incluido.</p>
     <input id="codIn" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABC123" aria-label="Código">
     <label class="consent"><input type="checkbox" id="codOk"> <span>Acepto compartir con mi fisio qué días hago los ejercicios y, cuando uso el coach, las repeticiones, correcciones y grados de movimiento. El vídeo nunca sale de mi móvil. Puedo dejar de compartir cuando quiera.</span></label>
+    <p class="note" id="codSafari" hidden>Estás en Safari. Si usas Arco desde el icono de la pantalla de inicio, escribe el código allí: en el iPhone son sitios separados.</p>
     <p class="note" id="codMsg" role="status" style="color:var(--acc);min-height:1.5em"></p>
     <button class="btn acc" id="codGo" type="submit">Vincular</button>
     <button class="btn soft" id="codNo" type="button" style="margin-top:10px">Cancelar</button>
@@ -227,12 +236,13 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
 <script type="module">
 import * as M from "./motor.js";
 import * as C from "./coach-core.js";
-import { EJ, PLAN_LIBRE, ej } from "./catalogo.js";
+import { EJ, PLAN_LIBRE, ej, formDatos, leerDatos, resumenDatos } from "./catalogo.js";
 import * as N from "./nube.js";
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
 const YO = "yo";
+const enSafariIOS = navigator.standalone === false;   // iPhone en Safari (no desde el icono): no comparte datos con la app instalada
 
 // ---------- Catálogo (catalogo.js) y plan: el de tu fisio si estás vinculado, si no el plan libre ----------
 let clin = N.paciente.vinculo()?.estado || null;      // plan de la clínica (último visto; se refresca al abrir)
@@ -245,7 +255,7 @@ const miPlan = () => clin
 // ---------- Estado local ----------
 const KEY = "arco-v1";
 const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
-st.hechos ||= {}; st.dolor ||= {};
+st.hechos ||= {}; st.dolor ||= {}; st.ficha ||= {};
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 const hoy = () => Fichas.today();
 const hechoHoy = (id) => (st.hechos[hoy()] || []).includes(id);
@@ -361,8 +371,9 @@ function vHoy() {
   const pend = plan.filter(e => !hechoHoy(e.id)), sig = pend[0] || plan[0];
   const min = plan.reduce((s, e) => s + e.min, 0), r = racha();
   return `<div class="top"><span class="logo">arco<i>.</i></span><span class="chip">${I.fire} ${r} ${r === 1 ? "día" : "días"}</span></div>
-    <h1 class="h-xl">${pend.length ? `Hoy, ${plan.length} ejercicios.` : "Hecho por hoy."}</h1>
+    <h1 class="h-xl">${pend.length ? `Hoy, ${plan.length} ${plan.length === 1 ? "ejercicio" : "ejercicios"}.` : "Hecho por hoy."}</h1>
     <p class="sub">${pend.length ? `${min} minutos · te quedan ${pend.length}` : "Mañana, más. Tu racha sigue viva."}${clin ? ` · plan de ${esc(clin.fisio)}` : ""}</p>
+    ${clin && enSafariIOS && !st.avisoSafari ? `<div class="aviso-ios">Estás usando Arco en <b>Safari</b>. Si también la tienes en la pantalla de inicio, ábrela desde el icono y escribe tu código <b>${esc(clin.codigo || "")}</b>: en el iPhone son sitios separados.<button class="link" id="okSafari">Entendido</button></div>` : ""}
     ${clin?.mensaje ? `<div class="nota-fisio"><small>${esc(clin.fisio)} te dice</small>${esc(clin.mensaje)}</div>` : ""}
     <a class="hero with-text" href="#ej-${sig.id}" style="color:var(--ink)">${vid(sig)}
       <span class="over"><span><span class="chip" style="background:var(--bg)">${pend.length ? "Siguiente" : "Repasar"}</span><h2 style="margin-top:10px">${esc(sig.nombre)}</h2><p>${esc(sig.series)} · ${sig.min} min</p></span><span class="play">${I.play}</span></span></a>
@@ -444,8 +455,41 @@ function vProgreso() {
     ${ses.length ? `<div class="list">${ses.slice(0, 20).map(s => { const e = EJ.find(x => x.coach === s.ejercicio);
       return `<div class="item"><span class="thumb">${e ? img(e) : figura("squat", 0.75)}</span><span><b>${esc(s.nombre)}</b><small>${new Date(s.creado).toLocaleDateString("es-ES", { day: "numeric", month: "short" })} · máx. ${s.reps.length ? Math.max(...s.reps.map(r => r.pico)).toFixed(0) : "–"}°</small></span><span class="go" style="font-weight:700;color:var(--ink)">${s.buenas}/${s.total}</span></div>`; }).join("")}</div>`
       : `<p class="sub">${esPro() ? "Haz tu primer ejercicio con el coach." : "Con Arco Pro, cada sesión con el coach queda aquí."}</p>`}
-    ${clin ? `<div class="sec"><h3>Tu fisio</h3></div><p class="sub" style="margin-bottom:6px">Compartes tu progreso con <b style="color:var(--ink)">${esc(clin.fisio)}</b>${clin.clinica ? ` (${esc(clin.clinica)})` : ""}: qué días haces los ejercicios y, con el coach, repeticiones, correcciones y grados. Nunca el vídeo.</p><button class="link" id="desvincular">Dejar de compartir con mi fisio</button>`
-      : `<button class="link" data-codigo>¿Te ha dado un código tu fisio?</button>`}`;
+    `;
+}
+
+// ---------- Tú: datos personales, exigencia y fisio ----------
+function vYo() {
+  const f = (clin ? clin.ficha : st.ficha) || {}, r = resumenDatos(f), nv = C.NIVELES[nivelActual()];
+  return `<div class="top"><span class="logo">arco<i>.</i></span></div>
+    <h1 class="h-xl">Tú</h1><p class="sub">${r ? esc(r) : "Tus datos ayudan a ajustar los ejercicios a ti."}</p>
+    <div class="sec"><h3>Tus datos</h3><span>${clin ? `los ve ${esc(clin.fisio)}` : "solo en este móvil"}</span></div>
+    <div class="datos" id="datos">${formDatos(f, esc)}</div>
+    <button class="btn ink" id="gDatos" style="margin-top:14px">Guardar mis datos</button>
+    <p class="note" id="dMsg" role="status" style="margin-top:8px;min-height:1.4em"></p>
+    <div class="sec"><h3>Exigencia del coach</h3></div>
+    ${clin ? `<p class="sub"><b style="color:var(--ink)">${nv.nombre}</b> · la ha fijado ${esc(clin.fisio)}. ${esc(nv.txt)}</p>`
+      : `<div class="seg seg3">${Object.entries(C.NIVELES).map(([k, n]) => `<button data-nv="${k}" class="${k === nivelActual() ? "on" : ""}">${n.nombre}</button>`).join("")}</div>
+      <p class="note" style="margin-top:4px">${esc(nv.txt)}</p>`}
+    <div class="sec"><h3>Tu fisio</h3></div>
+    ${clin ? `<p class="sub" style="margin-bottom:6px">Compartes tu progreso con <b style="color:var(--ink)">${esc(clin.fisio)}</b>${clin.clinica ? ` (${esc(clin.clinica)})` : ""}: qué días haces los ejercicios, el dolor que anotas, tus datos y, con el coach, repeticiones, correcciones y grados. Nunca el vídeo.</p>
+      ${clin.codigo ? `<p class="sub">Tu código es <b style="color:var(--ink);letter-spacing:.08em">${esc(clin.codigo)}</b>. Si usas Arco en otro móvil${enSafariIOS ? " o desde el icono de la pantalla de inicio" : ""}, escríbelo allí también.</p>` : ""}
+      <button class="link" id="desvincular">Dejar de compartir con mi fisio</button>`
+      : `<p class="sub">Si tu fisio usa Arco, te dará un código: verás el plan que te prepare y él verá cómo vas.</p><button class="btn soft" data-codigo style="margin-top:12px">Tengo un código</button>`}`;
+}
+function enlazarYo() {
+  if (!$("gDatos")) return;
+  $("gDatos").onclick = async () => {
+    const r = leerDatos($("datos")), m = $("dMsg");
+    if (r.error) { m.style.color = "var(--acc)"; m.textContent = r.error; return; }
+    st.ficha = r.datos; guardar();
+    m.style.color = ""; m.textContent = "Guardando…";
+    try {
+      if (clin) { await N.paciente.misDatos(r.datos); clin.ficha = r.datos; }
+      render(); $("dMsg").style.color = "var(--ok)"; $("dMsg").textContent = clin ? `Guardado. ${clin.fisio} ya lo ve.` : "Guardado en este móvil.";
+    } catch (e) { m.style.color = "var(--acc)"; m.textContent = "No se ha podido enviar: " + e.message; }
+  };
+  document.querySelectorAll("#app [data-nv]").forEach(b => b.onclick = () => { st.nivel = b.dataset.nv; guardar(); render(); });
 }
 
 // ---------- Router ----------
@@ -453,8 +497,8 @@ function render() {
   let h = location.hash.slice(1) || "hoy";
   if (h.startsWith("codigo-")) { abrirCodigo(h.slice(7)); history.replaceState(null, "", "#hoy"); h = "hoy"; }
   const e = h.startsWith("ej-") ? EJ.find(x => x.id === h.slice(3)) : null;
-  $("app").innerHTML = e ? vDetalle(e) : h === "ejercicios" ? vEjercicios() : h === "progreso" ? vProgreso() : vHoy();
-  const tab = e ? "ejercicios" : ["ejercicios", "progreso"].includes(h) ? h : "hoy";
+  $("app").innerHTML = e ? vDetalle(e) : h === "ejercicios" ? vEjercicios() : h === "progreso" ? vProgreso() : h === "yo" ? vYo() : vHoy();
+  const tab = e ? "ejercicios" : ["ejercicios", "progreso", "yo"].includes(h) ? h : "hoy";
   document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.t === tab));
   animados = [...document.querySelectorAll("[data-anim]")].map(el => ({ el, anim: el.dataset.anim }));
   respaldo($("app"));
@@ -462,7 +506,8 @@ function render() {
   document.querySelectorAll("[data-pro]").forEach(b => b.onclick = abrirPro);
   document.querySelectorAll("[data-hecho]").forEach(b => b.onclick = () => { marcar(b.dataset.hecho); render(); });
   document.querySelectorAll("[data-codigo]").forEach(b => b.onclick = () => abrirCodigo(""));
-  enlazarDolor();
+  enlazarDolor(); enlazarYo();
+  if ($("okSafari")) $("okSafari").onclick = () => { st.avisoSafari = true; guardar(); render(); };
   if ($("desvincular")) $("desvincular").onclick = async () => { await N.paciente.desvincular(); clin = null; render(); };
   document.querySelectorAll("[data-coach]").forEach(b => b.onclick = () => esPro() ? abrirCoach(EJ.find(x => x.id === b.dataset.coach)) : abrirPro());
 }
@@ -476,7 +521,7 @@ $("proYes").onclick = () => { st.pro = true; guardar(); $("pro").classList.remov
 
 // ---------- Código del fisio ----------
 function abrirCodigo(c) {
-  $("codIn").value = N.limpiarCodigo(c); $("codMsg").textContent = ""; $("codOk").checked = false;
+  $("codIn").value = N.limpiarCodigo(c); $("codMsg").textContent = ""; $("codOk").checked = false; $("codSafari").hidden = !enSafariIOS;
   $("codigo").classList.add("open");
 }
 $("codNo").onclick = () => $("codigo").classList.remove("open");
@@ -487,11 +532,25 @@ $("codForm").onsubmit = async (ev) => {
   $("codGo").disabled = true; $("codMsg").textContent = "Comprobando…";
   try {
     clin = await N.paciente.canjear($("codIn").value);
+    // Si ya había rellenado sus datos sin fisio y el fisio aún no tiene ninguno, se los pasa.
+    if (clin && !Object.keys(clin.ficha || {}).length && Object.keys(st.ficha).length) N.paciente.misDatos(st.ficha).then(f => { clin.ficha = f; }).catch(() => {});
     $("codigo").classList.remove("open"); location.hash = "#hoy"; render();
   } catch (e) { $("codMsg").textContent = e.message; }
   finally { $("codGo").disabled = false; }
 };
-N.paciente.estado().then(e => { const antes = JSON.stringify(clin); clin = e; if (JSON.stringify(e) !== antes) render(); });
+// El plan del fisio se vuelve a pedir al abrir, al volver a la app y cada minuto mientras está a la vista.
+// No se repinta en mitad del coach ni mientras se escribe.
+async function refrescar() {
+  if (!N.paciente.vinculo()) return;
+  const e = await N.paciente.estado(), antes = JSON.stringify(clin);
+  if (JSON.stringify(e) === antes) return;
+  clin = e;
+  const ocupado = $("coach").classList.contains("open") || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+  if (!ocupado) render();
+}
+refrescar();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refrescar(); });
+setInterval(() => { if (document.visibilityState === "visible") refrescar(); }, 60000);
 
 // ---------- Voz ----------
 let voz = null;
@@ -508,7 +567,9 @@ function hablar(t, corta = true) {
 const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
 let landmarker = null, Pose = null, dibujo = null;
 let cEj = null, cEx = null, lado = "r", objetivo = 10, modo = null, sesion = null, reps = [], cuenta = 0, nearHist = [], ladoFijo = null;
-let depth = 0, ratio = null, lastT = -1, wake = null, avisoColoc = 0, cueColoc = false, cueTimer = 0, corriendo = false;
+let depth = 0, ratio = null, lastT = -1, wake = null, avisoColoc = 0, cueColoc = false, cueTimer = 0, corriendo = false, tipN = -9, tipTxt = "";
+const ANIMO = ["¡Muy bien!", "Genial", "Eso es", "¡Sigue así!"];
+const conAnimo = () => !!C.NIVELES[nivelActual()].animo;   // modo suave: anima en vez de corregir y cuenta todas
 const LADO_TXT = { l: "izquierdo", r: "derecho" }, LADO_FICHA = { l: "izq", r: "der" };
 
 function cue(t, k = "") { $("cue").textContent = t; $("cue").className = "cue " + k; }
@@ -518,7 +579,12 @@ function anillo(n) {
   $("ringArc").style.strokeDashoffset = 326.7 * (1 - Math.min(1, n / objetivo));
 }
 const ladoActual = () => cEx.vista === "front" ? lado : ladoFijo;
+// Recorrido objetivo (grados) que ha fijado el fisio en el plan para este ejercicio.
+const objFisio = () => Number(clin?.plan?.find(x => x.id === cEj.id)?.obj) || null;
+// Prioridad: objetivo del fisio en el plan > referencia grabada en este móvil > objetivo estándar del nivel.
 function referencia(l) {
+  const o = objFisio();
+  if (o) return { ref: C.referenciaEstandar(cEx, nivelActual(), o), fisio: false, obj: o };
   const r = l && Fichas.referencia(YO, cEj.coach, l);
   return r ? { ref: r.ref, fisio: true } : { ref: C.referenciaEstandar(cEx, nivelActual()), fisio: false };
 }
@@ -548,7 +614,7 @@ function iconoColocacion() {
 }
 function panelInicio() {
   const front = cEx.vista === "front";
-  const { fisio } = referencia(front ? lado : "l");
+  const { fisio, obj } = referencia(front ? lado : "l");
   const p = $("cPanel"); p.hidden = false;
   p.innerHTML = `<h2>Colócate ${esc(cEx.colocacion)}</h2>
     <div class="place">${iconoColocacion()}<span class="sub" style="margin:0">${cEj.anim === "bridge" ? "Deja el móvil de pie en el suelo, a unos 2 metros de tu costado, hasta verte entero." : "Apoya el móvil a la altura de la cadera y aléjate 2–3 metros, hasta verte entero."} ${front ? "Mira a la cámara." : "Pon de lado a la cámara la pierna que vas a trabajar."}</span></div>
@@ -557,10 +623,10 @@ function panelInicio() {
     ${clin ? `<p class="sub" style="margin:4px 0 10px"><b style="color:var(--ink)">${C.NIVELES[nivelActual()].nombre}</b> · la ha fijado ${esc(clin.fisio)}</p>`
       : `<div class="seg seg3">${Object.entries(C.NIVELES).map(([k, n]) => `<button data-nv="${k}" class="${k === nivelActual() ? "on" : ""}">${n.nombre}</button>`).join("")}</div>
       <p class="note" style="margin:0 0 6px">${esc(C.NIVELES[nivelActual()].txt)}</p>`}
-    <div class="stepper"><button id="menos" aria-label="Menos">−</button><span><b id="objN">${objetivo}</b> repeticiones perfectas</span><button id="mas" aria-label="Más">+</button></div>
+    <div class="stepper"><button id="menos" aria-label="Menos">−</button><span><b id="objN">${objetivo}</b> ${conAnimo() ? "repeticiones" : "repeticiones perfectas"}</span><button id="mas" aria-label="Más">+</button></div>
     <button class="btn acc" id="cGo">Empezar</button>
     ${cEx.experimental ? `<p class="note">${esc(cEx.experimental)}</p>` : ""}
-    <p class="note">${fisio ? "Usando la referencia que grabó tu fisio." : "Usando el objetivo estándar."} La voz sale por tus cascos si los llevas puestos.</p>
+    <p class="note">${obj ? `Objetivo: ${obj}° de ${esc(cEx.ficha.toLowerCase())}, lo ha fijado ${esc(clin.fisio)}.` : fisio ? "Usando la referencia que grabó tu fisio." : "Usando el objetivo estándar."}${conAnimo() ? " En modo suave te animo en vez de corregirte y cuentan todas las repeticiones." : ""} La voz sale por tus cascos si los llevas puestos.</p>
     <button class="link" id="cRef">Modo fisio: grabar una referencia personal</button>`;
   p.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lado = b.dataset.l; panelInicio(); });
   p.querySelectorAll("[data-nv]").forEach(b => b.onclick = () => { st.nivel = b.dataset.nv; guardar(); panelInicio(); });
@@ -589,7 +655,7 @@ async function encenderCamara() {
 }
 
 async function empezar(m) {
-  modo = m; reps = []; nearHist = []; ladoFijo = null; sesion = null;
+  modo = m; reps = []; nearHist = []; ladoFijo = null; sesion = null; tipN = -9; tipTxt = "";
   $("cPanel").hidden = true; $("ring").hidden = false;
   $("cOf").textContent = m === "ref" ? "referencia" : `de ${objetivo}`; anillo(0);
   if (m === "ref") $("ringArc").style.strokeDashoffset = 326.7;
@@ -605,15 +671,20 @@ function crearSesion() {
     rep: (x) => {
       reps.push(x);
       if (modo === "ref") { $("cCount").textContent = reps.length; hablar(String(reps.length)); if (reps.length >= 3) { hablar("Referencia lista.", false); terminar(); } return; }
-      const buenas = reps.filter(r => r.ok).length; anillo(buenas);
-      if (x.ok) { hablar(String(buenas)); cueBreve("Perfecta", "ok"); }
+      const buenas = reps.filter(r => r.ok).length, hechas = conAnimo() ? reps.length : buenas; anillo(hechas);
+      if (conAnimo()) {
+        // Cuenta siempre. Un consejo amable como mucho cada dos repeticiones y sin repetir el mismo seguido; si no, ánimo.
+        const f = x.fallos[0], tip = f && (f.animo || f.msg);
+        if (tip && reps.length - tipN >= 2 && tip !== tipTxt) { tipN = reps.length; tipTxt = tip; hablar(`${hechas}. ${tip}`); cueBreve(tip, "ok"); }
+        else { const a = ANIMO[hechas % ANIMO.length], dice = hechas % 3 === 0; hablar(dice ? `${hechas}. ${a}` : String(hechas)); cueBreve(dice ? a : "Bien", "ok"); if (!tip) tipTxt = ""; }
+      } else if (x.ok) { hablar(String(buenas)); cueBreve("Perfecta", "ok"); }
       else {
         const dichos = cEx.secundarios.filter(s => x.avisado.includes(s.k)).map(s => s.msg);
         const f = x.fallos.find(ff => !dichos.includes(ff.msg));
         if (f) hablar(f.msg);
         cueBreve((f ?? x.fallos[0]).msg, "bad");
       }
-      if (buenas >= objetivo) { hablar("Serie completada. ¡Muy bien!", false); terminar(); }
+      if (hechas >= objetivo) { hablar("Serie completada. ¡Muy bien!", false); terminar(); }
     },
     aviso: (msg) => { hablar(msg); cueBreve(msg, "bad"); },
   }, { nivel: nivelActual() });
@@ -632,18 +703,24 @@ function terminar() {
     $("again").onclick = panelInicio; return;
   }
   if (!reps.length) { p.innerHTML = `<h2>No te he visto</h2><p class="sub">No he detectado ninguna repetición. Comprueba que se te ve entero.</p><button class="btn acc" id="again">Volver a intentarlo</button>`; $("again").onclick = panelInicio; return; }
-  const buenas = reps.filter(r => r.ok).length, cnt = {};
-  for (const r of reps) for (const f of r.fallos) cnt[f.msg] = (cnt[f.msg] || 0) + 1;
+  const buenas = reps.filter(r => r.ok).length, cnt = {}, tips = {}, animo = conAnimo(), obj = objFisio();
+  for (const r of reps) for (const f of r.fallos) { cnt[f.msg] = (cnt[f.msg] || 0) + 1; tips[f.msg] = f.animo || f.msg; }
   const pico = Math.max(...reps.map(r => r.rasgos.pico));
   Fichas.addSesion({ pacienteId: YO, ejercicio: cEj.coach, nombre: cEj.nombre, lado: LADO_FICHA[l] || "", version: C.VERSION, nivel: nivelActual(), objetivo, total: reps.length, buenas, correcciones: cnt,
     reps: reps.map(r => ({ pico: +r.rasgos.pico.toFixed(1), dur: +r.rasgos.dur.toFixed(2), ok: r.ok, fallos: r.fallos.map(f => f.tipo) })) });
   marcar(cEj.id, false);
-  N.paciente.registrar({ fecha: hoy(), ejercicio: cEj.id, tipo: "coach", datos: { ejercicio: cEj.coach, version: C.VERSION, nivel: nivelActual(), lado: LADO_FICHA[l] || "",
+  N.paciente.registrar({ fecha: hoy(), ejercicio: cEj.id, tipo: "coach", datos: { ejercicio: cEj.coach, version: C.VERSION, nivel: nivelActual(), lado: LADO_FICHA[l] || "", obj,
     objetivo, total: reps.length, buenas, correcciones: cnt, pico: +pico.toFixed(1), reps: reps.map(r => ({ pico: +r.rasgos.pico.toFixed(1), ok: r.ok })) } });
-  p.innerHTML = `<h2>${buenas >= objetivo ? "Serie completada" : "Sesión guardada"}</h2>
+  const orden = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+  p.innerHTML = animo ? `<h2>${reps.length >= objetivo ? "¡Serie completada!" : "¡Bien hecho!"}</h2>
+    <p class="result">${reps.length}<small> repeticiones</small></p>
+    <div class="dots">${reps.map(r => `<i class="${r.ok ? "" : "tip"}"></i>`).join("")}</div>
+    ${orden.length ? `<p class="lab">Para la próxima</p><ul class="fixes">${orden.slice(0, 2).map(([m]) => `<li><span>${esc(tips[m])}</span></li>`).join("")}</ul>` : `<p class="sub">Lo has hecho genial. Sigue así.</p>`}`
+  : `<h2>${buenas >= objetivo ? "Serie completada" : "Sesión guardada"}</h2>
     <p class="result">${buenas}<small> de ${reps.length} perfectas</small></p>
     <div class="dots">${reps.map(r => `<i class="${r.ok ? "" : "no"}" title="${r.ok ? "Bien" : esc(r.fallos[0]?.msg)}"></i>`).join("")}</div>
-    ${Object.keys(cnt).length ? `<ul class="fixes">${Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<li><span>${esc(m)}</span><b>${n}</b></li>`).join("")}</ul>` : `<p class="sub">Ni una corrección. Técnica impecable.</p>`}
+    ${orden.length ? `<ul class="fixes">${orden.map(([m, n]) => `<li><span>${esc(m)}</span><b>${n}</b></li>`).join("")}</ul>` : `<p class="sub">Ni una corrección. Técnica impecable.</p>`}`;
+  p.innerHTML += `
     <p class="note">${esc(cEx.ficha)} máxima: ${pico.toFixed(0)}° (${esc(cEx.error)})</p>
     <button class="btn acc" id="fin">Listo</button><button class="btn soft" id="again" style="margin-top:10px">Otra serie</button>`;
   $("fin").onclick = cerrarCoach; $("again").onclick = panelInicio;

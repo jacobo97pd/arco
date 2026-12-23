@@ -2,13 +2,13 @@
 // Sin DOM ni cámara: entra una serie de ángulos por fotograma y salen repeticiones y avisos.
 // La misma lógica corre en el navegador y en la evaluación con el dataset (validacion/evaluar-coach.mjs).
 
-export const VERSION = "coach-0.3";   // 0.3 = 0.2 + niveles de exigencia + puente y talones. "normal" juzga igual que 0.2.
+export const VERSION = "coach-0.4";   // 0.4 = 0.3 + objetivo de recorrido del fisio + mensajes de ánimo. "normal" juzga igual que 0.2.
 
 // Nivel de exigencia. Lo elige el paciente o, si está en un plan de clínica, su fisio.
 //   tol   multiplica todos los márgenes      rango  escala el objetivo estándar (no la referencia del fisio)
 //   forma / ritmo  si se juzgan la forma de la curva y la velocidad
 export const NIVELES = {
-  suave:    { nombre: "Suave",    tol: 1.6,  rango: 0.75, forma: false, ritmo: false, txt: "Lesión reciente o edad avanzada: corrige solo lo importante y pide menos recorrido." },
+  suave:    { nombre: "Suave",    tol: 1.6,  rango: 0.75, forma: false, ritmo: false, animo: true, txt: "Lesión reciente o edad avanzada: anima en vez de corregir, cuenta todas las repeticiones y pide menos recorrido." },
   normal:   { nombre: "Normal",   tol: 1,    rango: 1,    forma: true,  ritmo: true,  txt: "El nivel validado con el dataset." },
   estricto: { nombre: "Estricto", tol: 0.75, rango: 1,    forma: true,  ritmo: true,  txt: "Deportistas o fase final: márgenes más estrechos." },
 };
@@ -20,7 +20,8 @@ export const EJERCICIOS = {
   sentadilla: {
     nombre: "Sentadilla", vista: "sag", principal: "rodilla", ampMin: 30, ficha: "Flexión rodilla", error: "±7°",
     poco: "Baja un poco más", mucho: "No bajes tanto",
-    secundarios: [{ k: "tronco", tol: 10, msg: "Pecho más erguido" }],
+    animo: { poco: "Muy bien. Si puedes, baja un poquito más", mucho: "Bien. No hace falta bajar tanto" },
+    secundarios: [{ k: "tronco", tol: 10, msg: "Pecho más erguido", animo: "Genial. Intenta llevar el pecho un poco más arriba" }],
     colocacion: "de perfil",
     estandar: { pico: 95, reposo: 5, dur: 3, sec: { tronco: 35 } },
   },
@@ -28,16 +29,18 @@ export const EJERCICIOS = {
     nombre: "Zancada", vista: "sag", principal: "rodilla", ampMin: 40, ficha: "Flexión rodilla", error: "±8°",
     experimental: "En la prueba con el dataset solo detectó un tercio de las zancadas mal hechas y contó repeticiones de más.",
     poco: "Baja un poco más", mucho: "No bajes tanto",
-    secundarios: [{ k: "tronco", tol: 10, msg: "Tronco recto, no te inclines" }],
+    animo: { poco: "Muy bien. Si puedes, baja un poco más", mucho: "Bien. No hace falta bajar tanto" },
+    secundarios: [{ k: "tronco", tol: 10, msg: "Tronco recto, no te inclines", animo: "Bien. Intenta mantener el tronco recto" }],
     colocacion: "de perfil",
     estandar: { pico: 90, reposo: 5, dur: 3, sec: { tronco: 12 } },
   },
   abdHombro: {
     nombre: "Abducción de hombro", vista: "front", principal: "hombroAbd", ampMin: 40, ficha: "Abducción hombro", error: "±9°",
     poco: "Sube más el brazo", mucho: "No subas tanto el brazo",
+    animo: { poco: "Muy bien. Intenta subir el brazo un poco más", mucho: "Bien. No hace falta subir tanto" },
     secundarios: [
-      { k: "inclTronco", tol: 6, msg: "No inclines el tronco" },
-      { k: "codo", tol: 15, msg: "Mantén el brazo estirado" },
+      { k: "inclTronco", tol: 6, msg: "No inclines el tronco", animo: "Bien. Intenta no inclinarte hacia el lado" },
+      { k: "codo", tol: 15, msg: "Mantén el brazo estirado", animo: "Genial. Intenta estirar el brazo" },
     ],
     colocacion: "de frente",
     estandar: { pico: 150, reposo: 10, dur: 4, sec: { inclTronco: 5, codo: 12 } },
@@ -45,9 +48,10 @@ export const EJERCICIOS = {
   abdCadera: {
     nombre: "Abducción de cadera de pie", vista: "front", principal: "caderaAbd", ampMin: 12, ficha: "Abducción cadera", error: "±3°",
     poco: "Sube un poco más la pierna", mucho: "No subas tanto la pierna",
+    animo: { poco: "Muy bien. Intenta subir la pierna un poco más", mucho: "Bien. No hace falta subir tanto" },
     secundarios: [
-      { k: "inclTronco", tol: 6, msg: "Mantén el tronco recto" },
-      { k: "rodillaF", tol: 12, msg: "Mantén la pierna estirada" },
+      { k: "inclTronco", tol: 6, msg: "Mantén el tronco recto", animo: "Bien. Intenta mantener el tronco recto" },
+      { k: "rodillaF", tol: 12, msg: "Mantén la pierna estirada", animo: "Genial. Intenta estirar la pierna" },
     ],
     colocacion: "de frente",
     estandar: { pico: 35, reposo: 5, dur: 3, sec: { inclTronco: 5, rodillaF: 8 } },
@@ -56,6 +60,7 @@ export const EJERCICIOS = {
     nombre: "Puente de glúteo", vista: "sag", principal: "puente", ampMin: 20, ficha: "Extensión cadera", error: "sin validar",
     experimental: "Todavía no está validado con datos reales: los avisos pueden fallar.",
     poco: "Sube más la cadera, hasta alinearla", mucho: "No arquees la espalda",
+    animo: { poco: "Muy bien. Intenta subir la cadera un poco más", mucho: "Bien. Sin arquear la espalda" },
     secundarios: [],
     colocacion: "de perfil, tumbado boca arriba",
     estandar: { pico: 178, reposo: 140, dur: 3, sec: {} },
@@ -64,9 +69,10 @@ export const EJERCICIOS = {
     nombre: "Elevación de talones", vista: "sag", principal: "talon", ampMin: 12, ficha: "Flexión plantar", error: "sin validar",
     experimental: "Todavía no está validado con datos reales: los avisos pueden fallar.",
     poco: "Sube más, de puntillas", mucho: "Controla la subida",
+    animo: { poco: "Muy bien. Intenta subir un poquito más", mucho: "Bien. Más despacio, con control" },
     secundarios: [
-      { k: "rodilla", tol: 10, msg: "Rodillas estiradas" },
-      { k: "tronco", tol: 10, msg: "No te inclines hacia delante" },
+      { k: "rodilla", tol: 10, msg: "Rodillas estiradas", animo: "Genial. Intenta estirar las rodillas" },
+      { k: "tronco", tol: 10, msg: "No te inclines hacia delante", animo: "Bien. Intenta no inclinarte" },
     ],
     colocacion: "de perfil",
     estandar: { pico: 32, reposo: 3, dur: 2.5, sec: { rodilla: 5, tronco: 5 } },
@@ -134,13 +140,17 @@ export function crearReferencia(reps, ex) {
 
 // Referencia estándar (objetivo genérico de un adulto sano) para usar el coach sin referencia del fisio.
 // Sin curva: la forma solo se juzga contra una referencia grabada.
-export function referenciaEstandar(ex, nivel) {
+// obj: recorrido objetivo en grados que fija el fisio para ese paciente. Si lo hay, manda sobre el estándar
+// (y el nivel ya no lo recorta): el coach pide llegar ahí y avisa si se pasa mucho.
+export const limitesObjetivo = (ex) => ({ min: Math.round(ex.estandar.reposo + ex.ampMin), max: Math.round(ex.estandar.pico + 30) });
+export function referenciaEstandar(ex, nivel, obj) {
   const e = ex.estandar;
   if (!e) return null;
-  const pico = e.reposo + (e.pico - e.reposo) * nivelDe(nivel).rango;
+  const L = limitesObjetivo(ex), o = Number(obj);
+  const pico = o > 0 ? Math.min(L.max, Math.max(L.min, o)) : e.reposo + (e.pico - e.reposo) * nivelDe(nivel).rango;
   const sec = {};
   for (const s of ex.secundarios) sec[s.k] = e.sec[s.k] != null ? { media: e.sec[s.k], sd: 3 } : null;
-  return { version: VERSION, n: 0, estandar: true, nivel: nivel || "normal", pico, sdPico: 4, reposo: e.reposo, dur: e.dur, sdDur: 0.4, sec, curva: null };
+  return { version: VERSION, n: 0, estandar: true, nivel: nivel || "normal", objetivo: o > 0 ? pico : null, pico, sdPico: 4, reposo: e.reposo, dur: e.dur, sdDur: 0.4, sec, curva: null };
 }
 
 // Juzga una repetición contra la referencia. Devuelve la lista de fallos, del más importante al menos.
@@ -152,19 +162,19 @@ export function juzgar(r, ref, ex, nivel) {
   // Recorrido
   const tolPoco = Math.max(8, 0.12 * amp, 2 * ref.sdPico) * N.tol;
   const tolMucho = Math.max(15, 0.2 * amp, 2 * ref.sdPico) * N.tol;
-  if (r.pico < ref.pico - tolPoco) fallos.push({ tipo: "recorrido corto", msg: ex.poco, exceso: (ref.pico - tolPoco - r.pico) / tolPoco });
-  else if (r.pico > ref.pico + tolMucho) fallos.push({ tipo: "recorrido excesivo", msg: ex.mucho, exceso: (r.pico - ref.pico - tolMucho) / tolMucho });
+  if (r.pico < ref.pico - tolPoco) fallos.push({ tipo: "recorrido corto", msg: ex.poco, animo: ex.animo?.poco, exceso: (ref.pico - tolPoco - r.pico) / tolPoco });
+  else if (r.pico > ref.pico + tolMucho) fallos.push({ tipo: "recorrido excesivo", msg: ex.mucho, animo: ex.animo?.mucho, exceso: (r.pico - ref.pico - tolMucho) / tolMucho });
   // Compensaciones
   for (const s of ex.secundarios) {
     const v = r.sec[s.k], R = ref.sec[s.k];
     if (v == null || !R) continue;
     const tol = Math.max(s.tol, 2 * R.sd) * N.tol;
-    if (v > R.media + tol) fallos.push({ tipo: "compensación: " + s.k, msg: s.msg, exceso: (v - R.media - tol) / tol });
+    if (v > R.media + tol) fallos.push({ tipo: "compensación: " + s.k, msg: s.msg, animo: s.animo, exceso: (v - R.media - tol) / tol });
   }
   // Ritmo
   const lo = Math.max(0.3, ref.dur * 0.6 - 2 * ref.sdDur), hi = ref.dur * 1.8 + 2 * ref.sdDur;
   if (!N.ritmo) {}
-  else if (r.dur < lo) fallos.push({ tipo: "demasiado rápido", msg: "Más despacio", exceso: (lo - r.dur) / lo });
+  else if (r.dur < lo) fallos.push({ tipo: "demasiado rápido", msg: "Más despacio", animo: "Muy bien. Ahora un poco más despacio", exceso: (lo - r.dur) / lo });
   else if (r.dur > hi) fallos.push({ tipo: "demasiado lento", msg: "Un poco más fluido", exceso: (r.dur - hi) / hi });
   // Forma de la curva (normalizada en amplitud, para no castigar dos veces el recorrido)
   if (N.forma && r.curva && ref.curva) {
@@ -227,7 +237,7 @@ export class Sesion {
       }
     } else {
       // Corrección inmediata si una compensación se pasa durante la repetición.
-      if (this.ref && this.on.aviso) for (const s of this.ex.secundarios) {
+      if (this.ref && this.on.aviso && !nivelDe(this.nivel).animo) for (const s of this.ex.secundarios) {
         const x = a[s.k], R = this.ref.sec[s.k];
         if (x == null || !R || this.avisado.has(s.k)) continue;
         if (x > R.media + Math.max(s.tol, 2 * R.sd) * nivelDe(this.nivel).tol + 3) { this.avisado.add(s.k); this.on.aviso(s.msg); }
