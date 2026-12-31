@@ -13,6 +13,8 @@ export const fechaLocal = (dt = new Date()) =>
   `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
 const hace = (dias) => { const t = new Date(); t.setDate(t.getDate() - dias); return fechaLocal(t); };
 const nuevoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
+// Versión del texto de consentimiento (privacidad.html). Se guarda con la llave del móvil: qué aceptó y cuándo.
+export const CONSENTIMIENTO = "2026-12-31";
 export const limpiarCodigo = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
 
 const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -52,7 +54,8 @@ export const paciente = {
       if (!p) throw new Error("Ese código no existe. Revísalo con tu fisio.");
       p.vinculado = true; escribir(DK, d); id = p.id;
     } else {
-      const r = await rpcPaciente("canjear_codigo", { c: codigo });
+      const r = await rpcPaciente("canjear_codigo", { c: codigo, consiente: CONSENTIMIENTO });
+      if (r?.error) throw new Error("Demasiados intentos fallidos. Espera 15 minutos y vuelve a probar.");
       if (!r) throw new Error("Ese código no existe. Revísalo con tu fisio.");
       id = r.paciente_id; token = r.token;
     }
@@ -128,11 +131,10 @@ export const paciente = {
 // ======================================================= Fisio
 async function perfil(c, user) {
   let f = ok(await c.from("fisios").select("*").eq("id", user.id).maybeSingle());
-  if (!f) {
-    const m = user.user_metadata || {};
-    f = ok(await c.from("fisios").insert({ id: user.id, nombre: m.nombre || user.email, clinica: m.clinica || null }).select().single());
-  }
-  return { ...f, email: user.email };
+  const m = user.user_metadata || {};
+  // Primera vez: la invitación que escribió al crear la cuenta activa el perfil.
+  if (!f && m.invitacion) { const r = await c.rpc("alta_fisio", { inv: m.invitacion, nombre: m.nombre || user.email, clinica: m.clinica || null }); f = r.data; }
+  return f ? { ...f, email: user.email } : { pendiente: true, email: user.email, nombre: m.nombre || "", clinica: m.clinica || "" };
 }
 
 export const fisio = {
@@ -145,11 +147,11 @@ export const fisio = {
   },
 
   // Devuelve { confirmar: true } si Supabase pide confirmar el correo antes de entrar.
-  async registrar({ nombre, clinica, email, pass }) {
+  async registrar({ nombre, clinica, email, pass, invitacion }) {
     if (MODO === "demo") { const d = demo(); d.fisio = { id: "demo", nombre, clinica, email }; escribir(DK, d); return d.fisio; }
     const c = await cliente("fisio");
     const data = ok(await c.auth.signUp({ email, password: pass,
-      options: { data: { nombre, clinica }, emailRedirectTo: new URL("fisio.html", location.href).href } }));
+      options: { data: { nombre, clinica, invitacion }, emailRedirectTo: new URL("fisio.html", location.href).href } }));
     if (!data.session) return { confirmar: true };
     return perfil(c, data.user);
   },
@@ -158,6 +160,12 @@ export const fisio = {
     const c = await cliente("fisio");
     const data = ok(await c.auth.signInWithPassword({ email, password: pass }));
     return perfil(c, data.user);
+  },
+
+  // Cuenta creada pero sin perfil (la invitación faltaba, estaba mal o había caducado).
+  async activar({ nombre, clinica, invitacion }) {
+    const { error } = await (await cliente("fisio")).rpc("alta_fisio", { inv: invitacion, nombre, clinica: clinica || null });
+    if (error) throw new Error(/invitaci/.test(error.message) ? "Esa invitación no vale: está mal escrita, ya se ha usado o ha caducado." : error.message);
   },
 
   async salir() {

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arco · Validar el coach</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0c);--ink:light-dark(#0b0b0c,#f4f4f5);--mut:light-dark(#6e6e73,#9a9aa0);--line:light-dark(#dcdce0,#2c2c30);--soft:light-dark(#f5f5f7,#161618);--acc:#ff4d2e;--ok:#16a34a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+a{color:inherit}.logo{font-weight:900;font-size:26px;letter-spacing:-.04em;text-decoration:none}.logo i{font-style:normal;color:var(--acc)}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:22px 0 8px}h2{font-size:19px;margin:28px 0 8px}
+.mut{color:var(--mut);font-size:15px}
+label{display:block;font-size:14px;color:var(--mut)}
+select,input{font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;height:48px;margin-top:4px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.g .w{grid-column:1/-1}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:14px;height:52px;padding:0 20px;background:var(--soft);color:var(--ink)}
+button.acc{background:var(--acc);color:#fff}button:disabled{opacity:.45}
+.fila{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.esc{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:4/3;margin-top:14px}
+@media(max-aspect-ratio:1/1){.esc{aspect-ratio:3/4}}
+.esc video,.esc canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cue{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(0,0,0,.72);color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;text-align:center}.cue:empty{display:none}
+.big{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;font-weight:900;color:#fff;text-shadow:0 2px 24px #000;pointer-events:none}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}
+td button{height:36px;padding:0 12px;font-size:14px}
+</style>
+</head>
+<body><main>
+<a class="logo" href="fisio.html">arco<i>.</i></a>
+<h1>Validar el coach</h1>
+<p class="mut">Para el fisio. Graba series sabiendo de antemano si están bien o mal hechas, y comprueba si el coach acierta. Se guardan solo los puntos del cuerpo, nunca el vídeo, y no salen de este dispositivo hasta que descargues el archivo.</p>
+<div class="g">
+  <label class="w">Ejercicio<select id="ej"></select></label>
+  <label>Persona (sin nombres)<input id="persona" maxlength="8" value="P1" autocomplete="off"></label>
+  <label>Repeticiones que va a hacer<input id="n" type="number" min="1" max="30" value="5" inputmode="numeric"></label>
+  <label class="w">La serie va a estar<select id="et"></select></label>
+  <label class="w">Cámara<select id="cam"><option value="environment">Trasera</option><option value="user">Frontal</option></select></label>
+</div>
+<p class="mut" id="enc"></p>
+<div class="esc"><video id="v" playsinline muted></video><canvas id="c"></canvas><div class="big" id="big"></div><div class="cue" id="cue">Cámara apagada</div></div>
+<div class="fila"><button id="abrir" class="acc">Abrir cámara</button><button id="rec" disabled>Grabar serie</button></div>
+<h2>Series grabadas</h2>
+<div id="lista"></div>
+<div class="fila"><button id="bajar" disabled>Descargar para analizar</button></div>
+<p class="mut">Para que sirva de algo, graba al menos a 8 personas distintas, con una serie bien hecha y una por cada error. Si cierras la página sin descargar, se pierde.</p>
+</main>
+<script type="module">
+import * as M from "./motor.js";
+import * as C from "./coach-core.js";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+const series = []; window.__series = series;
+let lm = null, dib = null, Pose = null, grab = null, ratio = null, depth = 0, last = -1, sinBajar = false;
+const ORDEN = ["puente", "talones", "zancada", "sentadilla", "abdCadera", "abdHombro"];
+$("ej").innerHTML = ORDEN.map(k => `<option value="${k}">${esc(C.EJERCICIOS[k].nombre)}${C.EJERCICIOS[k].experimental ? " (sin validar)" : ""}</option>`).join("");
+// Etiquetas: bien, o el error que se hace a propósito (los mismos que sabe corregir el coach).
+function pintarEj() {
+  const e = C.EJERCICIOS[$("ej").value];
+  const er = [["corto", e.poco], ["excesivo", e.mucho], ...e.secundarios.map(s => [s.k, s.msg])];
+  $("et").innerHTML = `<option value="bien">Bien hecha</option>` + er.map(([k, t]) => `<option value="${k}">Mal: para que diga «${esc(t)}»</option>`).join("");
+  $("enc").textContent = `Colócate ${e.colocacion}. ${e.encuadre}`;
+}
+$("ej").onchange = pintarEj; pintarEj();
+
+$("abrir").onclick = async () => {
+  $("abrir").disabled = true; $("cue").textContent = "Preparando…";
+  try {
+    $("v").srcObject?.getTracks().forEach(t => t.stop());
+    $("v").srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: $("cam").value, width: 1280, height: 720 }, audio: false });
+    await $("v").play();
+    if (!lm) {
+      const V = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+      const fs = await V.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      const op = (delegate) => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task", delegate }, runningMode: "VIDEO", numPoses: 1 });
+      try { lm = await V.PoseLandmarker.createFromOptions(fs, op("GPU")); } catch { lm = await V.PoseLandmarker.createFromOptions(fs, op("CPU")); }
+      Pose = V.PoseLandmarker; dib = new V.DrawingUtils($("c").getContext("2d")); requestAnimationFrame(bucle);
+    }
+    $("cue").textContent = ""; $("rec").disabled = false;
+  } catch (e) { $("cue").textContent = "No se pudo abrir la cámara: " + e.message; }
+  $("abrir").disabled = false;
+};
+$("rec").onclick = () => {
+  if (grab) return terminar();
+  grab = { desde: performance.now() + 5000, serie: { ejercicio: $("ej").value, persona: $("persona").value.trim() || "P1", etiqueta: $("et").value, n: +$("n").value || 5, version: C.VERSION, fecha: new Date().toISOString().slice(0, 10), W: $("v").videoWidth, H: $("v").videoHeight, frames: [] } };
+  $("rec").textContent = "Terminar serie"; $("rec").className = "acc";
+};
+// frames: [t, dz, x0, y0, v0, x1, …] de los 33 puntos. dz = profundidad izquierda − derecha.
+function terminar() {
+  const s = grab.serie; grab = null; $("big").textContent = ""; $("rec").textContent = "Grabar serie"; $("rec").className = "";
+  if (s.frames.length > 15) { series.push(s); sinBajar = true; } else $("cue").textContent = "Serie demasiado corta: no se ha guardado.";
+  pintar();
+}
+function bucle() {
+  requestAnimationFrame(bucle);
+  const v = $("v"), c = $("c"); if (v.readyState < 2 || v.currentTime === last) return; last = v.currentTime;
+  if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+  const now = performance.now(), r = lm.detectForVideo(v, now), p = r.landmarks?.[0], w = r.worldLandmarks?.[0];
+  c.getContext("2d").clearRect(0, 0, c.width, c.height);
+  if (grab) { const s = Math.ceil((grab.desde - now) / 1000); $("big").textContent = s > 0 ? s : ""; }
+  if (!p) { $("cue").textContent = "No te veo"; return; }
+  dib.drawConnectors(p, Pose.POSE_CONNECTIONS, { color: "rgba(255,255,255,.85)", lineWidth: 4 });
+  const dentro = (q) => q.x > 0.01 && q.x < 0.99 && q.y > 0.01 && q.y < 0.99;
+  const pts = p.map(q => [q.x * c.width, q.y * c.height, dentro(q) ? q.visibility ?? 1 : 0]);
+  const dz = w ? M.difProfundidad(i => w[i].z) : 0;
+  const g = M.esqueleto(i => ({ x: pts[i][0], y: pts[i][1], v: pts[i][2] })), e = C.EJERCICIOS[$("ej").value];
+  ratio = ratio === null ? M.ratioAnchura(g) : ratio + 0.15 * (M.ratioAnchura(g) - ratio); depth += 0.2 * (dz - depth);
+  const z = M.zonas(g, e.vista, null), faltan = e.necesita.filter(k => !z[k]);
+  $("cue").textContent = faltan.length ? "No veo " + faltan.map(k => M.ZONAS[k]).join(", ") : !M.colocado(e.vista, ratio) ? "Ponte " + e.colocacion.split(",")[0] : grab && now >= grab.desde ? "Grabando" : "Te veo bien";
+  if (grab && now >= grab.desde) grab.serie.frames.push([+((now - grab.desde) / 1000).toFixed(3), +dz.toFixed(4), ...pts.flatMap(q => [+q[0].toFixed(1), +q[1].toFixed(1), +q[2].toFixed(2)])]);
+}
+function pintar() {
+  $("bajar").disabled = !series.length;
+  $("lista").innerHTML = series.length ? `<table><tr><th>Persona</th><th>Ejercicio</th><th>Serie</th><th>El coach dice</th><th></th></tr>${series.map((s, i) => {
+    const r = C.analizarSerie(s, M), bien = r.filter(x => !x.fallos.length).length;
+    return `<tr><td>${esc(s.persona)}</td><td>${esc(C.EJERCICIOS[s.ejercicio].nombre)}</td><td>${s.n} ${s.etiqueta === "bien" ? "bien" : "mal"}</td><td>${r.length} vistas: ${bien} bien, ${r.length - bien} mal</td><td><button data-x="${i}">Quitar</button></td></tr>`; }).join("")}</table>` : `<p class="mut">Todavía no hay ninguna.</p>`;
+  document.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { series.splice(+b.dataset.x, 1); pintar(); });
+}
+$("bajar").onclick = () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ formato: 1, series })], { type: "application/json" }));
+  a.download = `arco-validacion-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); sinBajar = false;
+};
+addEventListener("beforeunload", (e) => { if (sinBajar) e.preventDefault(); });
+pintar();
+</script>
+</body></html>

@@ -108,6 +108,7 @@ a{color:inherit;text-decoration:none}
 .mirror{transform:scaleX(-1)}
 [hidden]{display:none!important}
 .c-top{position:absolute;z-index:5;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#000a,#0000)}
+.fin{margin-left:auto;margin-right:10px;height:44px;padding:0 18px;border-radius:22px;background:#fff;color:#0b0b0c;font-weight:700}
 .c-top b{font:800 18px Archivo,sans-serif}
 .x{width:44px;height:44px;border-radius:50%;background:#fff2;display:grid;place-items:center}
 .ring{position:absolute;top:calc(env(safe-area-inset-top) + 72px);right:16px;width:112px;height:112px}
@@ -221,7 +222,7 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
     <h2 style="margin-top:14px">Introduce tu código.</h2>
     <p class="sub" style="margin:10px 0 14px">Tu fisio te ha dado un código de 6 letras. Con él verás el plan que te ha preparado y el coach queda incluido.</p>
     <input id="codIn" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABC123" aria-label="Código">
-    <label class="consent"><input type="checkbox" id="codOk"> <span>Acepto compartir con mi fisio qué días hago los ejercicios y, cuando uso el coach, las repeticiones, correcciones y grados de movimiento. El vídeo nunca sale de mi móvil. Puedo dejar de compartir cuando quiera.</span></label>
+    <label class="consent"><input type="checkbox" id="codOk"> <span>Doy mi consentimiento para que Arco guarde y comparta con mi fisio estos datos de salud: qué días hago los ejercicios, mis resultados con el coach (repeticiones, correcciones y grados), el dolor y los comentarios que anoto, y los datos de la pestaña «Tú». El vídeo nunca sale de mi móvil. Puedo dejar de compartir cuando quiera. <a href="privacidad.html" target="_blank" rel="noopener">Más información</a></span></label>
     <p class="note" id="codSafari" hidden>Estás en Safari. Si usas Arco desde el icono de la pantalla de inicio, escribe el código allí: en el iPhone son sitios separados.</p>
     <p class="note" id="codMsg" role="status" style="color:var(--acc);min-height:1.5em"></p>
     <button class="btn acc" id="codGo" type="submit">Vincular</button>
@@ -232,7 +233,7 @@ a.item:active,a.card:active,.hero:active,.btn:active{transform:scale(.98)}
 <div class="coach" id="coach">
   <video id="video" playsinline muted></video>
   <canvas id="canvas"></canvas>
-  <div class="c-top"><b id="cTitle"></b><button class="x" id="cClose" aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="c-top"><b id="cTitle"></b><button class="fin" id="cFin" hidden>Terminar</button><button class="x" id="cClose" aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="ring" id="ring" hidden><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#0008" stroke="#fff3" stroke-width="10"/><circle id="ringArc" cx="60" cy="60" r="52" fill="none" stroke="#ff4d2e" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><div><span><b id="cCount">0</b><small id="cOf">de 10</small></span></div></div>
   <div class="cue" id="cue"></div>
   <div class="big" id="big"></div>
@@ -481,7 +482,8 @@ function vYo() {
     <div class="sec"><h3>Tu fisio</h3></div>
     ${clin ? `<p class="sub" style="margin-bottom:6px">Compartes tu progreso con <b style="color:var(--ink)">${esc(clin.fisio)}</b>${clin.clinica ? ` (${esc(clin.clinica)})` : ""}: qué días haces los ejercicios, el dolor que anotas, tus datos y, con el coach, repeticiones, correcciones y grados. Nunca el vídeo.</p>
       ${clin.codigo ? `<p class="sub">Tu código es <b style="color:var(--ink);letter-spacing:.08em">${esc(clin.codigo)}</b>. Si usas Arco en otro móvil${enSafariIOS ? " o desde el icono de la pantalla de inicio" : ""}, escríbelo allí también.</p>` : ""}
-      <button class="link" id="desvincular">Dejar de compartir con mi fisio</button>`
+      <button class="link" id="desvincular">Dejar de compartir con mi fisio</button>
+      <p class="sub">Lo que ya compartiste lo conserva tu fisio: pídele a él que lo borre. <a href="privacidad.html">Privacidad</a></p>`
       : `<p class="sub">Si tu fisio usa Arco, te dará un código: verás el plan que te prepare y él verá cómo vas.</p><button class="btn soft" data-codigo style="margin-top:12px">Tengo un código</button>`}`;
 }
 function enlazarYo() {
@@ -535,7 +537,7 @@ $("codNo").onclick = () => $("codigo").classList.remove("open");
 $("codigo").onclick = (ev) => { if (ev.target === $("codigo")) $("codigo").classList.remove("open"); };
 $("codForm").onsubmit = async (ev) => {
   ev.preventDefault();
-  if (!$("codOk").checked) { $("codMsg").textContent = "Marca la casilla para compartir tu progreso."; return; }
+  if (!$("codOk").checked) { $("codMsg").textContent = "Marca la casilla para dar tu consentimiento."; return; }
   $("codGo").disabled = true; $("codMsg").textContent = "Comprobando…";
   try {
     clin = await N.paciente.canjear($("codIn").value);
@@ -612,7 +614,7 @@ function referencia(l) {
 }
 
 function abrirCoach(e) {
-  cEj = e; cEx = C.EJERCICIOS[e.coach]; modo = null; reps = [];
+  cEj = e; cEx = C.EJERCICIOS[e.coach]; modo = null; reps = []; $("cFin").hidden = true;
   $("cTitle").textContent = e.nombre; $("coach").classList.add("open"); $("ring").hidden = true; cue("");
   document.body.style.overflow = "hidden";
   panelInicio();
@@ -626,7 +628,9 @@ function cerrarCoach() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   render();
 }
-$("cClose").onclick = cerrarCoach;
+// Terminar o cerrar con repeticiones hechas guarda la sesión y enseña el resumen: nada se pierde por no llegar al objetivo.
+$("cFin").onclick = () => terminar();
+$("cClose").onclick = () => modo === "go" && reps.length ? terminar() : cerrarCoach();
 
 function iconoColocacion() {
   // El móvil apoyado y la persona a 2–3 m, de perfil o de frente.
@@ -680,7 +684,7 @@ async function encenderCamara() {
 
 async function empezar(m) {
   modo = m; reps = []; nearHist = []; ladoFijo = null; sesion = null; tipN = -9; tipTxt = "";
-  $("cPanel").hidden = true; $("ring").hidden = false;
+  $("cPanel").hidden = true; $("ring").hidden = $("cFin").hidden = false;
   $("cOf").textContent = m === "ref" ? "referencia" : `de ${objetivo}`; anillo(0);
   if (m === "ref") $("ringArc").style.strokeDashoffset = 326.7;
   try { wake = await navigator.wakeLock?.request("screen"); } catch {}
@@ -718,7 +722,7 @@ function crearSesion() {
 function terminar() {
   const m = modo; modo = null; sesion = null; cuenta = 0; $("big").textContent = ""; cue("");
   try { wake?.release(); } catch {} wake = null;
-  const l = ladoActual(), p = $("cPanel"); p.hidden = false; $("ring").hidden = true;
+  const l = ladoActual(), p = $("cPanel"); p.hidden = false; $("ring").hidden = $("cFin").hidden = true;
   if (m === "ref") {
     const ref = l ? C.crearReferencia(reps.map(r => r.rasgos), cEx) : null;
     if (!ref) { p.innerHTML = `<h2>Faltan repeticiones</h2><p class="sub">Se necesitan al menos 2.</p><button class="btn acc" id="again">Repetir</button>`; $("again").onclick = panelInicio; return; }

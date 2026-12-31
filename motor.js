@@ -84,6 +84,24 @@ function puente(S, H, K) {
 }
 // Talones: inclinación del pie (talón → punta) sobre la horizontal. 0° = pie plano; positivo = talón arriba.
 const talon = (He, T) => deg(Math.atan2(T.y - He.y, Math.abs(T.x - He.x) || 1e-6));
+// Zancada (de perfil): se mide la pierna de DELANTE, mire o no a la cámara. Delante = hacia donde apuntan los
+// pies. Con los pies juntos no hay pierna de delante: se devuelve null y no se juzga la tibia.
+const ve = (...q) => q.every(p => p?.v >= MIN_VIS);
+export function piernaDelante(g) {
+  if (!ve(g.lA, g.rA, g.lK, g.rK)) return null;
+  let d = 0;
+  for (const s of ["l", "r"]) if (ve(g[s + "He"], g[s + "T"])) d += g[s + "T"].x - g[s + "He"].x;
+  if (!d) return null;
+  d = Math.sign(d);
+  const paso = (g.lA.x - g.rA.x) * d, tibia = Math.max(Math.hypot(g.lK.x - g.lA.x, g.lK.y - g.lA.y), Math.hypot(g.rK.x - g.rA.x, g.rK.y - g.rA.y));
+  return Math.abs(paso) < 0.6 * tibia ? null : { s: paso > 0 ? "l" : "r", d };
+}
+const flexRodilla = (g, s) => ve(g[s + "H"], g[s + "K"], g[s + "A"]) ? 180 - between(vec(g[s + "K"], g[s + "H"]), vec(g[s + "K"], g[s + "A"])) : null;
+// La rodilla menos doblada de las dos: en la zancada doblan ambas; al dar el paso, solo una (y no cuenta).
+const dosRodillas = (g) => { const v = ["l", "r"].map(s => flexRodilla(g, s)).filter(x => x != null); return v.length ? Math.min(...v) : null; };
+const rodillaDel = (g) => { const p = piernaDelante(g); return p ? flexRodilla(g, p.s) : dosRodillas(g); };
+// Inclinación de la tibia de delante: 0° = rodilla sobre el tobillo; positivo = la rodilla se adelanta.
+const tibiaDel = (g) => { const p = piernaDelante(g); if (!p) return null; const K = g[p.s + "K"], A = g[p.s + "A"]; return deg(Math.atan2((K.x - A.x) * p.d, A.y - K.y)); };
 export const ANGULOS = {
   // De perfil (sagital)
   rodilla:  { vista:"sag",   nombre:"Flexión rodilla", f: v3((H,K,A) => 180 - between(vec(K,H), vec(K,A)), "H","K","A") },
@@ -91,6 +109,10 @@ export const ANGULOS = {
   tronco:   { vista:"sag",   nombre:"Inclinación del tronco hacia delante", f: v3((H,S) => between(vec(H,S), UP), "H","S") },
   puente:   { vista:"sag",   nombre:"Extensión de cadera (puente)", f: v3(puente, "S","H","K") },
   talon:    { vista:"sag",   nombre:"Elevación del talón", f: v3(talon, "He","T") },
+  dosRodillas:{ vista:"sag", nombre:"Flexión de las dos rodillas", f: dosRodillas },
+  rodillaDel:{ vista:"sag",  nombre:"Flexión de la rodilla de delante", f: rodillaDel },
+  tibiaDel: { vista:"sag",   nombre:"Avance de la rodilla de delante", f: tibiaDel },
+  troncoM:  { vista:"sag",   nombre:"Inclinación del tronco hacia delante", f: v3((mH,mS) => between(vec(mH,mS), UP), "mH","mS") },
   // De frente (frontal)
   hombroAbd:{ vista:"front", nombre:"Abducción hombro", f: v3((mS,mH,S,E) => between(vec(mS,mH), vec(S,E)), "mS","mH","S","E") },
   caderaAbd:{ vista:"front", nombre:"Abducción cadera", f: v3((mS,mH,H,K) => between(vec(mS,mH), vec(H,K)), "mS","mH","H","K") },

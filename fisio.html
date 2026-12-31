@@ -159,14 +159,15 @@ function resumen(p) {
 
 async function cargar() {
   try { yo = await N.fisio.sesion(); } catch (e) { yo = null; msg = e.message; }
-  if (yo) pacs = await N.fisio.pacientes(DIAS + 35);
+  if (yo && !yo.pendiente) pacs = await N.fisio.pacientes(DIAS + 35);
   pintar();
 }
 
 function pintar() {
-  $("who").innerHTML = yo ? `<a href="goniometro.html">Goniómetro</a><a href="pacientes.html">Fichas</a><span>${esc(yo.nombre)}${yo.clinica ? " · " + esc(yo.clinica) : ""}</span><button class="btn sm" id="salir">Salir</button>` : "";
+  $("who").innerHTML = yo ? `<a href="goniometro.html">Goniómetro</a><a href="pacientes.html">Fichas</a><a href="validar.html">Validar el coach</a><span>${esc(yo.nombre)}${yo.clinica ? " · " + esc(yo.clinica) : ""}</span><button class="btn sm" id="salir">Salir</button>` : "";
   if ($("salir")) $("salir").onclick = async () => { await N.fisio.salir(); yo = null; pacs = []; location.hash = ""; pintar(); };
   if (!yo) return pintarAuth();
+  if (yo.pendiente) return pintarInvitacion();
   const h = location.hash.slice(1);
   sel = h.startsWith("p-") ? pacs.find(p => p.id === h.slice(2)) || null : null;
   const R = new Map(pacs.map(p => [p.id, resumen(p)]));
@@ -195,7 +196,7 @@ function pintar() {
       </section>
       ${sel ? detalle(sel, R.get(sel.id)) : pacs.length ? `<section class="vacio elige">Elige un paciente para ver su seguimiento y editar su plan.</section>` : ""}
     </div>
-    <p class="priv">Al servidor solo llegan números: qué días hace cada ejercicio y, con el coach, repeticiones, correcciones y grados. El vídeo de la cámara nunca sale del móvil del paciente.</p>`;
+    <p class="priv">Al servidor solo llegan números: qué días hace cada ejercicio y, con el coach, repeticiones, correcciones y grados. El vídeo de la cámara nunca sale del móvil del paciente. <a href="privacidad.html">Privacidad</a></p>`;
   enlazar();
 }
 
@@ -352,25 +353,44 @@ function pintarAuth() {
       <input class="in" id="aNombre" placeholder="Tu nombre" autocomplete="name" ${demo ? "required" : "hidden"}>
       <input class="in" id="aClinica" placeholder="Clínica (opcional)" autocomplete="organization" ${demo ? "" : "hidden"}>
       ${demo ? "" : `<input class="in" id="aEmail" type="email" placeholder="Correo" autocomplete="email" required>
-      <input class="in" id="aPass" type="password" placeholder="Contraseña (mínimo 8)" minlength="8" autocomplete="current-password" required>`}
+      <input class="in" id="aPass" type="password" placeholder="Contraseña (mínimo 8)" minlength="8" autocomplete="current-password" required>
+      <input class="in" id="aInv" placeholder="Código de invitación" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" hidden>`}
       <span class="msg" id="aMsg" role="status">${esc(msg)}</span>
       <button class="btn acc" id="aGo">${demo ? "Entrar al panel" : "Entrar"}</button>
     </form></div>`;
   let m = demo ? "alta" : "entrar";
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
     m = b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.classList.toggle("on", x === b));
-    $("aNombre").hidden = $("aClinica").hidden = m !== "alta"; $("aNombre").required = m === "alta";
+    $("aNombre").hidden = $("aClinica").hidden = m !== "alta"; $("aNombre").required = $("aInv").required = m === "alta"; $("aInv").hidden = m !== "alta";
     $("aGo").textContent = m === "alta" ? "Crear cuenta" : "Entrar";
   });
   $("fAuth").onsubmit = async (ev) => {
     ev.preventDefault(); $("aMsg").textContent = ""; $("aGo").disabled = true;
     try {
-      const datos = { nombre: $("aNombre").value.trim(), clinica: $("aClinica").value.trim(), email: $("aEmail")?.value.trim(), pass: $("aPass")?.value };
+      const datos = { nombre: $("aNombre").value.trim(), clinica: $("aClinica").value.trim(), email: $("aEmail")?.value.trim(), pass: $("aPass")?.value, invitacion: N.limpiarCodigo($("aInv")?.value) };
       const r = m === "alta" ? await N.fisio.registrar(datos) : await N.fisio.entrar(datos.email, datos.pass);
       if (r?.confirmar) { $("aMsg").textContent = "Te hemos enviado un correo para confirmar la cuenta. Confírmala y vuelve a entrar."; return; }
       await cargar();
     } catch (e) { $("aMsg").textContent = e.message; }
     finally { if ($("aGo")) $("aGo").disabled = false; }
+  };
+}
+
+// Cuenta sin perfil: falta una invitación válida.
+function pintarInvitacion() {
+  $("main").innerHTML = `<div class="auth"><h1 class="h1">Falta tu invitación</h1>
+    <p class="sub">Tu cuenta (${esc(yo.email)}) ya existe, pero para usar el panel necesitas un código de invitación de Arco.</p>
+    <form id="fInv">
+      <input class="in" id="iNombre" placeholder="Tu nombre" autocomplete="name" value="${esc(yo.nombre)}" maxlength="120" required>
+      <input class="in" id="iClinica" placeholder="Clínica (opcional)" autocomplete="organization" value="${esc(yo.clinica)}" maxlength="120">
+      <input class="in" id="iInv" placeholder="Código de invitación" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" required>
+      <span class="msg" id="iMsg" role="status"></span>
+      <button class="btn acc" id="iGo">Activar mi cuenta</button>
+    </form></div>`;
+  $("fInv").onsubmit = async (ev) => {
+    ev.preventDefault(); $("iGo").disabled = true; $("iMsg").textContent = "";
+    try { await N.fisio.activar({ nombre: $("iNombre").value.trim(), clinica: $("iClinica").value.trim(), invitacion: N.limpiarCodigo($("iInv").value) }); await cargar(); }
+    catch (e) { $("iMsg").textContent = e.message; $("iGo").disabled = false; }
   };
 }
 

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arco · Privacidad</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0c);--ink:light-dark(#0b0b0c,#f4f4f5);--mut:light-dark(#6e6e73,#9a9aa0);--line:light-dark(#ececef,#232326);--soft:light-dark(#f5f5f7,#161618);--acc:#ff4d2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 20px 72px}
+a{color:inherit}.logo{font-weight:900;font-size:26px;letter-spacing:-.04em;text-decoration:none}.logo i{font-style:normal;color:var(--acc)}
+h1{font-size:36px;line-height:1.1;letter-spacing:-.02em;margin:28px 0 12px}h2{font-size:21px;margin:36px 0 8px}
+.borrador{border-left:4px solid var(--acc);background:var(--soft);padding:12px 16px;border-radius:0 12px 12px 0;font-size:15px}
+.tabla{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}
+li{margin:4px 0}.mut{color:var(--mut);font-size:15px}
+</style>
+</head>
+<body><main>
+<a class="logo" href="index.html">arco<i>.</i></a>
+<h1>Qué pasa con tus datos</h1>
+<p class="mut">Versión 2026-12-31</p>
+<p class="borrador"><b>Borrador de un prototipo en pruebas.</b> Falta que lo revise un especialista en protección de datos y completar quién es el responsable. Hasta entonces, Arco no debe usarse con pacientes reales.</p>
+
+<h2>Lo importante</h2>
+<ul>
+  <li>El vídeo de la cámara se analiza en tu móvil. No se graba ni se envía.</li>
+  <li>Sin un fisio vinculado, lo que haces en la app se queda en tu móvil.</li>
+  <li>Si introduces el código de tu fisio, compartes con él los datos de la tabla. Son datos de salud y hace falta tu consentimiento.</li>
+  <li>No hay publicidad ni venta de datos, y ninguna decisión sobre tu tratamiento la toma la app.</li>
+</ul>
+
+<h2>Qué datos se comparten con tu fisio</h2>
+<div class="tabla"><table>
+  <tr><th>Dato</th><th>Para qué</th></tr>
+  <tr><td>El nombre con el que te apunta tu fisio</td><td>Reconocerte en su panel</td></tr>
+  <tr><td>Los días que haces cada ejercicio</td><td>Ver si sigues el plan</td></tr>
+  <tr><td>Con el coach: repeticiones, correcciones y grados</td><td>Ver cómo los haces y cómo evolucionas</td></tr>
+  <tr><td>Dolor de 0 a 10 y comentarios</td><td>Ajustar el plan</td></tr>
+  <tr><td>Pestaña «Tú»: año de nacimiento, sexo, altura, peso, lado y lesión (todo opcional)</td><td>Adaptar los ejercicios</td></tr>
+</table></div>
+
+<h2>Quién es el responsable</h2>
+<p>La clínica o el fisio que te da el código decide para qué se usan tus datos. Arco los guarda por encargo suyo.</p>
+<p class="mut">Pendiente de completar: nombre, NIF y contacto del titular de Arco, y contacto de protección de datos de la clínica.</p>
+
+<h2>Por qué se pueden usar</h2>
+<p>Porque das tu consentimiento explícito al introducir el código (artículos 6.1.a y 9.2.a del Reglamento General de Protección de Datos). Se guarda qué texto aceptaste y cuándo.</p>
+
+<h2>Dónde se guardan y quién más interviene</h2>
+<ul>
+  <li><b>Supabase</b> guarda los datos compartidos, en un servidor de París (Unión Europea).</li>
+  <li><b>GitHub Pages</b> sirve la web. <b>Google</b> (tipos de letra y modelo de detección) y <b>jsDelivr</b> (librerías) entregan archivos a tu navegador. Todos ellos reciben tu dirección IP al hacerlo, pero no tus datos de ejercicio.</li>
+  <li>Si te equivocas de código, se guarda una huella de tu conexión (no la dirección IP) para frenar a quien intente adivinar códigos. Se descarta a partir de las 24 horas.</li>
+</ul>
+
+<h2>Cuánto tiempo</h2>
+<p>Hasta que tu fisio borre tu ficha en Arco, momento en que se elimina con todo su historial. La clínica puede estar obligada por ley a conservar tu historia clínica más tiempo en sus propios archivos.</p>
+
+<h2>Cómo dejar de compartir y tus derechos</h2>
+<ul>
+  <li><b>Dejar de compartir:</b> en la app, pestaña «Tú», «Dejar de compartir con mi fisio». Desde ese momento no se envía nada más.</li>
+  <li><b>Ver, corregir, borrar, limitar o llevarte tus datos:</b> pídeselo a tu fisio. Los de la pestaña «Tú» puedes corregirlos tú.</li>
+  <li><b>Reclamar:</b> ante la <a href="https://www.aepd.es" rel="noopener">Agencia Española de Protección de Datos</a>.</li>
+</ul>
+
+<h2>Menores</h2>
+<p>Con menos de 14 años, el consentimiento lo tiene que dar su padre, madre o tutor.</p>
+</main></body></html>

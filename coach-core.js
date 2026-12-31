@@ -2,7 +2,9 @@
 // Sin DOM ni cámara: entra una serie de ángulos por fotograma y salen repeticiones y avisos.
 // La misma lógica corre en el navegador y en la evaluación con el dataset (validacion/evaluar-coach.mjs).
 
-export const VERSION = "coach-0.4";   // 0.4 = 0.3 + objetivo de recorrido del fisio + mensajes de ánimo. "normal" juzga igual que 0.2.
+export const VERSION = "coach-0.5";
+// 0.5: la zancada mide la pierna de delante y vigila que la rodilla no se adelante; objetivo estándar calibrado con las
+//      repeticiones bien hechas de REHAB24-6 (validacion/calibrar-estandar.py). Con referencia del fisio, lo demás juzga igual que 0.4.
 
 // Nivel de exigencia. Lo elige el paciente o, si está en un plan de clínica, su fisio.
 //   tol   multiplica todos los márgenes      rango  escala el objetivo estándar (no la referencia del fisio)
@@ -27,18 +29,20 @@ export const EJERCICIOS = {
     colocacion: "de perfil",
     necesita: ["hombros", "caderas", "rodillas", "tobillos"],
     encuadre: "Apoya el móvil a la altura de la cadera, a 2–3 metros. Tienen que verse de los hombros a los tobillos; la cabeza puede quedar fuera. Si lo necesitas, apóyate en el respaldo de una silla.",
-    estandar: { pico: 95, reposo: 5, dur: 3, sec: { tronco: 35 } },
+    estandar: { pico: 98, min: 76, max: 115, objMax: 125, reposo: 5, dur: 3, sec: { tronco: 42 } },
   },
   zancada: {
-    nombre: "Zancada", vista: "sag", principal: "rodilla", ampMin: 40, ficha: "Flexión rodilla", error: "±8°",
-    experimental: "En la prueba con el dataset solo detectó un tercio de las zancadas mal hechas y contó repeticiones de más.",
+    nombre: "Zancada", vista: "sag", principal: "rodillaDel", segmenta: "dosRodillas", ampMin: 40, ficha: "Flexión rodilla", error: "±8°",
     poco: "Baja un poco más", mucho: "No bajes tanto",
     animo: { poco: "Muy bien. Si puedes, baja un poco más", mucho: "Bien. No hace falta bajar tanto" },
-    secundarios: [{ k: "tronco", tol: 10, msg: "Tronco recto, no te inclines", animo: "Bien. Intenta mantener el tronco recto" }],
+    secundarios: [
+      { k: "tibiaDel", tol: 8, msg: "No adelantes tanto la rodilla de delante", animo: "Bien. Intenta dejar la rodilla encima del tobillo" },
+      { k: "troncoM", tol: 10, msg: "Tronco recto, no te inclines", animo: "Bien. Intenta mantener el tronco recto" },
+    ],
     colocacion: "de perfil",
     necesita: ["hombros", "caderas", "rodillas", "tobillos"],
-    encuadre: "Apoya el móvil a la altura de la cadera, a 2–3 metros. Tienen que verse de los hombros a los tobillos; la cabeza puede quedar fuera.",
-    estandar: { pico: 90, reposo: 5, dur: 3, sec: { tronco: 12 } },
+    encuadre: "Apoya el móvil a la altura de la cadera, a 2–3 metros. Tienen que verse de los hombros a los pies, y las dos piernas al dar el paso; la cabeza puede quedar fuera.",
+    estandar: { pico: 76, min: 50, max: 98, objMax: 120, reposo: 5, dur: 3, sec: { tibiaDel: 16, troncoM: 10 } },
   },
   abdHombro: {
     nombre: "Abducción de hombro", vista: "front", principal: "hombroAbd", ampMin: 40, ficha: "Abducción hombro", error: "±9°",
@@ -51,7 +55,7 @@ export const EJERCICIOS = {
     colocacion: "de frente",
     necesita: ["hombros", "brazo"], sinCaderas: true,
     encuadre: "Puedes hacerlo de pie o sentado. Deja el móvil recto, de pie, a 1–2 metros: basta con que se te vea de cintura para arriba, hasta el codo. Si además se ve la cadera, vigilo también que no inclines el tronco.",
-    estandar: { pico: 150, reposo: 10, dur: 4, sec: { inclTronco: 5, codo: 12 } },
+    estandar: { pico: 125, min: 100, max: 178, objMax: 180, reposo: 10, dur: 4, sec: { inclTronco: 5, codo: 17 } },
   },
   abdCadera: {
     nombre: "Abducción de cadera de pie", vista: "front", principal: "caderaAbd", ampMin: 12, ficha: "Abducción cadera", error: "±3°",
@@ -64,7 +68,7 @@ export const EJERCICIOS = {
     colocacion: "de frente",
     necesita: ["hombros", "caderas", "rodillas", "tobillos"],
     encuadre: "De pie, apoyado en una silla o en la pared si lo necesitas. Apoya el móvil a la altura de la cadera, a 2–3 metros: tienen que verse de los hombros a los tobillos.",
-    estandar: { pico: 35, reposo: 5, dur: 3, sec: { inclTronco: 5, rodillaF: 8 } },
+    estandar: { pico: 44, min: 30, max: 66, objMax: 65, reposo: 5, dur: 3, sec: { inclTronco: 15, rodillaF: 6 } },
   },
   puente: {
     nombre: "Puente de glúteo", vista: "sag", principal: "puente", ampMin: 20, ficha: "Extensión cadera", error: "sin validar",
@@ -75,7 +79,8 @@ export const EJERCICIOS = {
     colocacion: "de perfil, tumbado boca arriba",
     necesita: ["hombros", "caderas", "rodillas"],
     encuadre: "Deja el móvil de pie en el suelo, a unos 2 metros de tu costado. Tienen que verse hombros, cadera y rodillas; la cabeza y los pies pueden quedar fuera.",
-    estandar: { pico: 178, reposo: 140, dur: 3, sec: {} },
+    // Tope alto a propósito: el ángulo de la cadera no distingue si se arquea la zona lumbar y un puente completo ronda 200° en la imagen.
+    estandar: { pico: 178, min: 170, max: 215, reposo: 140, dur: 3, sec: {} },
   },
   talones: {
     nombre: "Elevación de talones", vista: "sag", principal: "talon", ampMin: 12, ficha: "Flexión plantar", error: "sin validar",
@@ -153,10 +158,11 @@ export function crearReferencia(reps, ex) {
 }
 
 // Referencia estándar (objetivo genérico de un adulto sano) para usar el coach sin referencia del fisio.
+// estandar.min / max: recorrido que se da por bueno (percentil 5–95 de las repeticiones bien hechas del dataset).
 // Sin curva: la forma solo se juzga contra una referencia grabada.
 // obj: recorrido objetivo en grados que fija el fisio para ese paciente. Si lo hay, manda sobre el estándar
 // (y el nivel ya no lo recorta): el coach pide llegar ahí y avisa si se pasa mucho.
-export const limitesObjetivo = (ex) => ({ min: Math.round(ex.estandar.reposo + ex.ampMin), max: Math.round(ex.estandar.pico + 30) });
+export const limitesObjetivo = (ex) => ({ min: Math.round(ex.estandar.reposo + ex.ampMin), max: ex.estandar.objMax ?? Math.round(ex.estandar.pico + 30) });
 export function referenciaEstandar(ex, nivel, obj) {
   const e = ex.estandar;
   if (!e) return null;
@@ -164,7 +170,8 @@ export function referenciaEstandar(ex, nivel, obj) {
   const pico = o > 0 ? Math.min(L.max, Math.max(L.min, o)) : e.reposo + (e.pico - e.reposo) * nivelDe(nivel).rango;
   const sec = {};
   for (const s of ex.secundarios) sec[s.k] = e.sec[s.k] != null ? { media: e.sec[s.k], sd: 3 } : null;
-  return { version: VERSION, n: 0, estandar: true, nivel: nivel || "normal", objetivo: o > 0 ? pico : null, sinTecho: !(o > 0) && !!nivelDe(nivel).animo, pico, sdPico: 4, reposo: e.reposo, dur: e.dur, sdDur: 0.4, sec, curva: null };
+  return { version: VERSION, n: 0, estandar: true, nivel: nivel || "normal", objetivo: o > 0 ? pico : null, sinTecho: !(o > 0) && !!nivelDe(nivel).animo, pico, sdPico: 4, reposo: e.reposo,
+    tolPoco: !(o > 0) && e.min != null ? e.pico - e.min : null, tolMucho: !(o > 0) && e.max != null ? e.max - e.pico : null, dur: e.dur, sdDur: 0.4, sec, curva: null };
 }
 
 // Juzga una repetición contra la referencia. Devuelve la lista de fallos, del más importante al menos.
@@ -174,8 +181,8 @@ export function juzgar(r, ref, ex, nivel) {
   const amp = Math.max(ex.ampMin, ref.pico - ref.reposo);
   const fallos = [];
   // Recorrido
-  const tolPoco = Math.max(8, 0.12 * amp, 2 * ref.sdPico) * N.tol;
-  const tolMucho = Math.max(15, 0.2 * amp, 2 * ref.sdPico) * N.tol;
+  const tolPoco = (ref.tolPoco ?? Math.max(8, 0.12 * amp, 2 * ref.sdPico)) * N.tol;
+  const tolMucho = (ref.tolMucho ?? Math.max(15, 0.2 * amp, 2 * ref.sdPico)) * N.tol;
   if (r.pico < ref.pico - tolPoco) fallos.push({ tipo: "recorrido corto", msg: ex.poco, animo: ex.animo?.poco, exceso: (ref.pico - tolPoco - r.pico) / tolPoco });
   // En suave, sin límite del fisio, pasar del objetivo estándar no es un fallo.
   else if (!ref.sinTecho && r.pico > ref.pico + tolMucho) fallos.push({ tipo: "recorrido excesivo", msg: ex.mucho, animo: ex.animo?.mucho, exceso: (r.pico - ref.pico - tolMucho) / tolMucho });
@@ -201,7 +208,11 @@ export function juzgar(r, ref, ex, nivel) {
   return fallos.sort((a, b) => b.exceso - a.exceso);
 }
 
-// Suavizado exponencial igual que el goniómetro (alpha 0,35); un hueco de más de 0,5 s lo reinicia.
+// Menos de medio segundo de principio a fin es un temblor del detector, no una repetición.
+const DUR_MIN = 0.5;
+
+// Suavizado exponencial igual que el goniómetro (alpha 0,35 a 30 fotogramas/s, ajustado al tiempo real entre
+// fotogramas para que un móvil lento suavice lo mismo); un hueco de más de 0,5 s lo reinicia.
 // Si la persona no está bien colocada, ningún ángulo vale.
 export class Suavizador {
   constructor() { this.s = {}; }
@@ -210,7 +221,7 @@ export class Suavizador {
     for (const [k, v] of Object.entries(angulos)) {
       const s = this.s[k];
       if (v == null || !colocado) { a[k] = null; if (s && t - s.t > 0.5) delete this.s[k]; continue; }
-      a[k] = s ? s.v + 0.35 * (v - s.v) : v;
+      a[k] = s ? s.v + (1 - 0.65 ** (Math.max(0, t - s.t) * 30)) * (v - s.v) : v;
       this.s[k] = { v: a[k], t };
     }
     return a;
@@ -230,7 +241,8 @@ export class Sesion {
     const f = { t, a };
     this.buf.push(f);
     while (this.buf.length && t - this.buf[0].t > 20) this.buf.shift();
-    const v = a[this.ex.principal];
+    // segmenta: ángulo que separa las repeticiones, si no es el mismo que se mide (zancada).
+    const k = this.ex.segmenta || this.ex.principal, v = a[k];
     if (v == null) return;
 
     // Umbrales fijos por ejercicio, iguales al grabar la referencia y al practicar: así las repeticiones se
@@ -247,7 +259,7 @@ export class Sesion {
         // El inicio real es el último instante cerca del reposo.
         const umbral = this.reposo + 0.1 * amp;
         let i = this.buf.length - 1;
-        while (i > 0 && (this.buf[i - 1].a[this.ex.principal] ?? Infinity) > umbral && t - this.buf[i - 1].t < 6) i--;
+        while (i > 0 && (this.buf[i - 1].a[k] ?? Infinity) > umbral && t - this.buf[i - 1].t < 6) i--;
         this.t0 = this.buf[i].t;
       }
     } else {
@@ -261,11 +273,27 @@ export class Sesion {
         this.enRep = false;
         const fr = this.buf.filter(x => x.t >= this.t0);
         const r = rasgos(fr, this.ex);
-        if (!r) return;
+        if (!r || r.dur < DUR_MIN) return;
         this.n++;
         const fallos = juzgar(r, this.ref, this.ex, this.nivel);
         this.on.rep?.({ n: this.n, rasgos: r, fallos, ok: !fallos.length, avisado: [...this.avisado] });
       }
     }
   }
+}
+
+// Pasa por el coach una serie grabada con validar.html y devuelve sus repeticiones, igual que en vivo y con el objetivo
+// estándar. serie.frames: [t, dz, x0, y0, v0, …] de los 33 puntos de MediaPipe. M = motor.js.
+export function analizarSerie(serie, M, nivel = "normal") {
+  const ex = EJERCICIOS[serie.ejercicio], out = [], ses = new Sesion(ex, referenciaEstandar(ex, nivel), { rep: (x) => out.push(x) }, { nivel });
+  const gs = serie.frames.map(f => ({ t: f[0], dz: f[1], g: M.esqueleto(i => ({ x: f[2 + 3 * i], y: f[3 + 3 * i], v: f[4 + 3 * i] })) }));
+  const nz = gs.slice(0, 45).filter(f => f.dz < 0).length, cerca = nz > Math.min(45, gs.length) / 2 ? "l" : "r";
+  let lado = cerca;
+  if (ex.vista === "front") {   // de frente, el lado que se ejercita es el que más se mueve
+    const rango = (s) => { const v = gs.map(f => M.medir(f.g, "front", s)[ex.principal]).filter(x => x != null); return v.length ? Math.max(...v) - Math.min(...v) : 0; };
+    lado = rango("l") > rango("r") ? "l" : "r";
+  }
+  let ratio = null;
+  for (const f of gs) { const r = M.ratioAnchura(f.g); ratio = ratio === null ? r : ratio + 0.15 * (r - ratio); ses.push(f.t, M.medir(f.g, ex.vista, lado), M.colocado(ex.vista, ratio)); }
+  return out;
 }
